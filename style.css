@@ -13,6 +13,9 @@ body[data-page="site"] input{-webkit-user-select:text;user-select:text;-webkit-t
 .seal{background:radial-gradient(at 32% 26%,#fffcf4,#eee6cc 65%,#a9bfaf)}
 .seal.rose{background:radial-gradient(at 32% 26%,#ffdac1,#eaa38f 65%,#b47570)}
 #shopPage .tool-row .swatch{width:min(100%,36px);height:auto;aspect-ratio:1}
+#shopPage .pudding{border-radius:32% 32% 18% 18%;clip-path:polygon(15% 10%,85% 10%,100% 92%,0 92%);background:linear-gradient(#bb7844 25%,#ffdd9b 28%,#e8b367)}
+#shopPage .scallop{border-radius:55% 55% 48% 48%;background:repeating-conic-gradient(from -45deg at 50% 96%,#efa6a2 0 12deg,#ffd6c6 15deg 19deg)}
+#shopPage .lemon{border-radius:72% 16%;transform:rotate(19deg);background:radial-gradient(at 42% 35%,#ffed9b,#ebc444 76%,#c5b853)}
 #shopPage .watermelon{height:27px;background:repeating-linear-gradient(82deg,#a6c974 0 5px,#4a8752 6px 8px,#99bc69 10px)}
 #shopPage .milkcandy{height:20px;border-radius:8px;background:repeating-linear-gradient(63deg,#ffeccf 0 8px,#ddb19a 9px 13px)}
 #shopPage .star{border-radius:0;clip-path:polygon(50% 0,64% 32%,99% 37%,74% 62%,80% 98%,50% 80%,20% 98%,26% 62%,1% 37%,36% 32%);background:linear-gradient(130deg,#ffe8ab,#eab34e)}

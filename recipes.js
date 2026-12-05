@@ -9,6 +9,9 @@ varieties.watermelon={fruit:"小西瓜",shellTint:"#a3c96c",coreTint:"#ef797a"};
 varieties.milkcandy={fruit:"卷纹奶糖",shellTint:"#ffebc8",coreTint:"#f0c998"};
 varieties.star={fruit:"星星糖",shellTint:"#f6cb6e",coreTint:"#f4b5a1"};
 varieties.flower={fruit:"梅花糕",shellTint:"#e6a6b8",coreTint:"#f7d799"};
+varieties.pudding={fruit:"焦糖布丁",shellTint:"#f5ce88",coreTint:"#ffe6aa"};
+varieties.scallop={fruit:"扇贝糖",shellTint:"#eda7a1",coreTint:"#ffe2d6"};
+varieties.lemon={fruit:"小柠檬",shellTint:"#f3d359",coreTint:"#fff0bc"};
 const shapeKeys=Object.keys(varieties);
 const shells = {thin:"薄脆壳",medium:"蜡脆壳",thick:"厚脆壳"};
 const limits = {thin:.18,medium:.29,thick:.40};
@@ -38,7 +41,8 @@ const samples=[
   recipe("seal","thin","clay",493),recipe("watermelon","thin","clay",6108),
   recipe("milkcandy","medium","slime",9031),recipe("star","thin","foam",7305),
   recipe("flower","medium","clay",5274),recipe("seal","thick","clay",500),
-  recipe("peach","thin","clay",4281),recipe("brick","thin","slime",2954),recipe("cocoa","thick","foam",3160)
+  recipe("peach","thin","clay",4281),recipe("brick","thin","slime",2954),recipe("cocoa","thick","foam",3160),
+  recipe("pudding","medium","foam",8246),recipe("scallop","thin","clay",6249),recipe("lemon","thick","slime",7520)
 ];
 function seeded(seed) {
   return () => {

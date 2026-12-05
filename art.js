@@ -27,6 +27,23 @@ function fruitSurface(d,shape) {
     return [x*radius*.85,y*radius*.73,z*radius*.78];
   }
   if(shape==="watermelon")return [1.07*x,.79*y,.84*z];
+  if(shape==="pudding"){
+    const side=Math.hypot(x,z),round=(side**6+y**6)**(-1/6);
+    const flutes=1+.045*Math.cos(10*Math.atan2(z,x))*side**2;
+    const width=(.87-.15*y*round)*flutes;
+    return [x*round*width,.64*y*round,z*round*width];
+  }
+  if(shape==="scallop"){
+    const width=.88+.43*y;
+    const angle=Math.atan2(x*width,y+.99);
+    const fan=1+.052*Math.cos(18*angle)*clamp(y+.50);
+    const ribs=.07*Math.cos(18*angle)*clamp(y+.99);
+    return [x*width*fan,.90*y*fan,z*(.43+ribs)];
+  }
+  if(shape==="lemon"){
+    const tip=Math.max(0,(Math.abs(x)-.78)/.22);
+    return [x*(1.02+.12*tip**3),y*(.72-.19*tip),z*(.71-.19*tip)];
+  }
   if(shape==="milkcandy"){
     // A long lozenge with rounded ends and a soft spiral pressed into its sides.
     const side=Math.hypot(y,z),radius=(x**6+side**6)**(-1/6);

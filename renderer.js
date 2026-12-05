@@ -139,11 +139,27 @@ void main(){
    }else if(shape<7.5){
     float rim=smoothstep(.42,1.,length(p.xy));
     base=mix(base,mix(base,vec3(1.,.96,.82),.38),rim);relief=(micro-.5)*.0005;
-   }else{
+   }else if(shape<8.5){
     float radius=length(p.xy),petal=.5+.5*cos(5.*(atan(p.y,p.x)-1.5708));
     base*=1.-.19*pow(1.-petal,3.)*smoothstep(.13,.55,radius);
     base=mix(base,mix(base,vec3(1.,.90,.89),.48),petal*smoothstep(.12,.75,radius));
     base=mix(base,vec3(.97,.78,.46),1.-smoothstep(.12,.18,radius));rough=.55;
+   }else if(shape<9.5){
+    float flute=cos(10.*atan(p.z,p.x));
+    float caramel=smoothstep(.46,.55,p.y+.025*flute+.018*(cloud-.5));
+    base=mix(base*(.96+.04*flute),base*vec3(.62,.37,.19),caramel);
+    coat=mix(.21,.46,caramel);rough=mix(.49,.33,caramel);
+   }else if(shape<10.5){
+    float angle=atan(p.x,p.y/.90+.99);
+    float rib=.5+.5*cos(18.*angle);
+    float band=.5+.5*cos(42.*length(vec2(p.x,p.y+.88))+1.8*cloud);
+    base=mix(base*.81,mix(base,vec3(1.,.93,.86),.33),rib)*(.96+.04*band);
+    coat=.32;relief=.0014*band;
+   }else{
+    float pores=smoothstep(.52,.83,noise3(p*72.+seed));
+    base*=1.-.12*pores;
+    base=mix(base,base*vec3(.77,.83,.59),smoothstep(.90,1.13,abs(p.x)));
+    relief=-.0018*pores;rough=.53;
    }
   }else if(shape>3.5){
    float dip=clamp(.45-.38*p.y+.16*p.x+.14*(cloud-.5),0.,1.);
