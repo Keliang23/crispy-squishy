@@ -8,6 +8,7 @@ class SquishyBody {
     const corners=new Map();
     for(const c of cells){
       c.shift=[0,0,0];c.vel=[0,0,0];c.crease=[0,0,0];c.neighbors=new Set();
+      if(kind==="clay")c.mold=[0,0,0];
       for(const v of c.ring){
         const peers=corners.get(v)||[];
         for(const other of peers){c.neighbors.add(other);other.neighbors.add(c);}
@@ -36,9 +37,38 @@ class SquishyBody {
     return v;
   }
   position(c){return plus(c.center,this.sample(c.center));}
+  compress(contacts,load){
+    if(this.kind!=="clay" || !contacts.length || load<=0)return;
+    const [a,b]=contacts,pair=b && a!==b;
+    const exposure=pair?(a.damage+b.damage)/2:a.damage;
+    const work=load*clamp((exposure-.22)/.65);
+    if(!work)return;
+    const center=pair?mix3(a.center,b.center,.5):a.center;
+    const axis=pair?unit(minus(b.center,a.center)):a.dir;
+    const halfSpan=pair?Math.hypot(...minus(a.center,b.center))*.5:0;
+    for(const cell of this.cells){
+      const offset=minus(cell.center,center),along=dot(offset,axis);
+      const radial=minus(offset,times(axis,along)),radius2=dot(radial,radial);
+      const end=Math.max(0,Math.abs(along)-halfSpan);
+      const weight=Math.exp(-radius2/(pair?.48:.23)-end*end/.22);
+      if(weight<.018)continue;
+      // Shorten the material between the pads; the displaced clay gathers at the sides.
+      const flow=plus(times(axis,pair?-.60*along:-.42),times(radial,pair?.26:.18));
+      const length=Math.hypot(...flow),goal=times(flow,Math.min(1,.47/(length||1)));
+      const gain=1-Math.exp(-2.5*work*weight);
+      for(let j=0;j<3;j++)cell.mold[j]+=(goal[j]-cell.mold[j])*gain;
+    }
+  }
+  pullOffset(move){
+    const length=Math.hypot(...move);
+    if(!length)return move;
+    // A small tug takes up slack. Sustained travel yields progressively more clay.
+    const distance=this.kind==="clay"?Math.min(.95,length*(.28+.45*length/(length+.32))):Math.min(1.35,length);
+    return times(move,distance/length);
+  }
   drag(c,delta,dest){
     if(!this.grip || this.grip.c!==c)this.grip={c,start:c.shift.slice()};
-    const g=this.grip;g.delta=plus(g.start,delta);g.dest=dest;
+    const g=this.grip;g.delta=plus(g.start,this.pullOffset(delta));g.dest=dest;
     if(Math.hypot(...delta)>.32 && !dest)this.bonds=this.bonds.filter(b=>
       Math.min(Math.hypot(...minus(b.a.center,c.center)),Math.hypot(...minus(b.b.center,c.center)))>.36);
   }
@@ -48,8 +78,8 @@ class SquishyBody {
       this.spreadGrips=[a,b].map(c=>({c,start:c.shift.slice()}));
     }
     for(const [i,move] of [da,db].entries()){
-      const grip=this.spreadGrips[i],length=Math.hypot(...move);
-      grip.delta=plus(grip.start,times(move,1/Math.max(1,length/1.35)));
+      const grip=this.spreadGrips[i];
+      grip.delta=plus(grip.start,this.pullOffset(move));
     }
     if(Math.hypot(...minus(da,db))>.38){
       this.bonds=this.bonds.filter(bond=>![a,b].some(c=>
@@ -91,29 +121,31 @@ class SquishyBody {
     const acc=cells.map(c=>{
       const p=c.center,ax=dot(p,axis),broken=c.damage;
       const loss=this.kind==="jam"||this.kind==="juice"?1-remaining:0;
-      const desired=plus(c.crease,times(axis,-ax*.28*pressure));
+      const clay=this.kind==="clay";
+      const desired=plus(c.crease,times(axis,-ax*(clay?.09:.28)*pressure));
+      if(clay)for(let j=0;j<3;j++)desired[j]+=c.mold[j];
       desired[0]+=.13*crush*p[0];desired[2]+=.13*crush*p[2];
-      desired[1]-=.46*crush*(p[1]+.83);
-      desired[1]+=(1-Math.min(1,Math.abs(ax)))*.11*pressure;
+      desired[1]-=(clay?.20:.46)*crush*(p[1]+.83);
+      desired[1]+=(1-Math.min(1,Math.abs(ax)))*(clay?.025:.11)*pressure;
       for(const finger of contacts){
         const d=minus(p,finger.center),r=dot(d,d);
         const indentation=-.22*Math.exp(-r/.16)+.094*Math.exp(-((Math.sqrt(r)-.53)**2)/.05);
-        const amount=pressure*indentation;
+        const amount=pressure*indentation*(clay?.55:1);
         for(let j=0;j<3;j++)desired[j]+=c.dir[j]*amount;
-        if(broken>.42 && pressure>.30 && this.kind!=="foam"){
+        if(broken>.42 && pressure>.30 && !clay && this.kind!=="foam"){
           const creep=(this.kind==="slime"?.24:.87)*dt*broken*pressure;
           for(let j=0;j<3;j++)c.crease[j]+=(c.dir[j]*indentation-c.crease[j])*creep;
         }
       }
       desired[1]-=(loss*.32+.057)*broken*(.75+.45*p[1]);
       for(let j=0;j<3;j++)desired[j]-=c.dir[j]*loss*broken*.085;
-      if(c.wet && this.kind!=="foam"){
+      if(c.wet && !clay && this.kind!=="foam"){
         const swell=c.wet*(.045+pressure*.19);
         for(let j=0;j<3;j++)desired[j]+=swell*c.dir[j];
         desired[1]-=.12*c.wet;
       }
       const force=minus(desired,c.shift),k=this.kind==="foam"?46:88;
-      for(let j=0;j<3;j++)force[j]=force[j]*k-14*c.vel[j];
+      for(let j=0;j<3;j++)force[j]=force[j]*k-(clay?19:14)*c.vel[j];
       for(const o of c.neighbors)for(let j=0;j<3;j++)force[j]+=(o.shift[j]-c.shift[j])*17/c.neighbors.size;
       return force;
     });

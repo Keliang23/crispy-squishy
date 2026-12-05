@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f8f6ef"><title>脆皮捏捏 · Crispy Squishy</title>
-<link rel="stylesheet" href="Fonts/fonts.css"><link rel="stylesheet" href="yard.css"><link rel="stylesheet" href="style.css?v=f2092cb1">
+<link rel="stylesheet" href="Fonts/fonts.css"><link rel="stylesheet" href="yard.css"><link rel="stylesheet" href="style.css?v=430304ca">
 </head><body data-page="site">
 <header id="mast"><h1><span>脆皮</span><span class="title-end">捏捏</span></h1>
 <div class="level-line"><b id="level">1 级</b><div class="xp-track"><progress id="xp" max="14" value="0" aria-label="破壳经验"></progress></div><span id="stats">0 / 14</span></div></header>
@@ -16,20 +16,20 @@
 </section>
 <section id="shopPage" class="page" hidden aria-labelledby="shopTitle"><div class="sheet">
 <div class="page-title"><h2 id="shopTitle" tabindex="-1">工坊</h2></div>
-<button id="openRecipe" class="tool-row" aria-haspopup="dialog" aria-controls="recipePanel"><span class="tool-mark mix-mark" aria-hidden="true">＋</span><span class="tool-copy"><strong>自选配方</strong><small>选造型、蜡皮和夹心</small></span><span class="tool-level">调配 ›</span></button>
-<div id="cards" role="group" aria-label="试捏配方"></div></div></section>
+<div class="workshop-views" role="group" aria-label="选择工坊模式">
+<button type="button" data-view="recipeForm" aria-controls="recipeForm" aria-pressed="true">自由搭配</button>
+<button type="button" data-view="shelfPanel" aria-controls="shelfPanel" aria-pressed="false">现成配方</button></div>
+<form id="recipeForm" aria-label="自由搭配">
+<fieldset data-part="shape"><legend>造型</legend></fieldset>
+<fieldset data-part="fill"><legend>内芯</legend></fieldset>
+<fieldset data-part="shell"><legend>脆壳</legend></fieldset>
+<fieldset class="colors" data-color="shellColor"><legend>外壳颜色 <small></small></legend></fieldset>
+<fieldset class="colors" data-color="coreColor"><legend>内芯颜色 <small></small></legend></fieldset>
+<div class="recipe-actions"><button type="button" id="random">随机搭配</button><button type="submit" class="solid">生成并试捏</button></div>
+</form><div id="shelfPanel" hidden><div id="cards" role="group" aria-label="试捏配方"></div></div></div></section>
 <section id="awardPage" class="page" hidden aria-labelledby="awardTitle"><div class="sheet">
 <div class="page-title"><h2 id="awardTitle" tabindex="-1">成就</h2><span id="earned"></span></div>
 <div id="awardScroll"><ol id="achievements"></ol></div></div></section></main>
-<dialog id="recipePanel" class="utility-panel" aria-labelledby="recipeTitle"><header><form method="dialog"><button class="back" aria-label="返回工坊">←</button></form><h2 id="recipeTitle">自选配方</h2></header>
-<form id="recipeForm">
-<fieldset data-part="shape"><legend>造型</legend></fieldset>
-<fieldset data-part="shell"><legend>脆壳</legend></fieldset>
-<fieldset data-part="fill"><legend>夹心</legend></fieldset>
-<fieldset class="colors" data-color="shellColor"><legend>外壳颜色 <small></small></legend></fieldset>
-<fieldset class="colors" data-color="coreColor"><legend>夹心颜色 <small></small></legend></fieldset>
-<div class="recipe-actions"><button type="button" id="random">随机搭配</button><button type="submit" class="solid">生成并试捏</button></div>
-</form></dialog>
 <nav id="desk" aria-label="游戏导航">
 <button data-tab="site" aria-controls="scene" aria-current="page"><span class="icon home" aria-hidden="true"></span>现场</button>
 <button data-tab="shop" id="workshop" aria-controls="shopPage"><span class="icon tool" aria-hidden="true"></span>工坊</button>
@@ -39,4 +39,4 @@
 <p>单指轻戳捏捏，贴着表面滑动就能揉。把两根手指放在捏捏两侧，合拢挤压，向两边拉开就能拉伸。想换个角度，从空白处拖动。</p><p>在破口来回揉，可以把碎壳揉进夹心。两处破口捏到一起会黏住。</p><p>鼠标左键捏压，右键拖动转视角。也可以用方向键转动、空格捏压。</p></dialog>
 <dialog id="seedPanel" class="utility-panel"><header><form method="dialog"><button class="back" aria-label="返回">←</button></form><h2>捏捏种子</h2></header>
 <label for="seedInput">配方种子</label><form id="seedForm" class="seed-row"><input id="seedInput" spellcheck="false" required><button type="submit">重建</button></form><p id="seedMessage" role="status"></p></dialog>
-<script src="recipes.js?v=47bc01d0"></script><script src="art.js?v=9ceeb732"></script><script src="physics.js?v=98c472fa"></script><script src="soft-body.js?v=c4774515"></script><script src="clay-texture.js"></script><script src="gel-texture.js"></script><script src="renderer.js?v=e759e6e8"></script><script src="bare-wax.js?v=efc790e6"></script><script src="sound.js?v=04212ea3"></script><script src="play.js?v=c694401f"></script></body></html>
+<script src="recipes.js?v=47bc01d0"></script><script src="art.js?v=9ceeb732"></script><script src="physics.js?v=ee3543ce"></script><script src="soft-body.js?v=4cdbcf21"></script><script src="clay-texture.js"></script><script src="gel-texture.js"></script><script src="renderer.js?v=eb511c00"></script><script src="bare-wax.js?v=efc790e6"></script><script src="sound.js?v=cad6dc2a"></script><script src="play.js?v=13f8ba12"></script></body></html>

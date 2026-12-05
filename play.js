@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id),canvas=$("game"),contacts=new Map();
 let current=samples[0],scene=null,recipes=[...samples],page="site",gesture="idle";
 let holdStart=0,startGap=0,angle=0,target=0,pressure=0,peak=0,nextWet=0,frame=0;
 let touched=[],lastContacts=[],hintTimer,lastForceTime=0;
-let closestGap=0;
+let closestGap=0,widestPull=0,pullingApart=false,clayPeak=0;
 const progress={xp:0,flows:0,made:0};
 try{
  const saved=JSON.parse(localStorage.getItem("crispy-squishy-progress")||"{}");
@@ -63,10 +63,16 @@ function draw(t){
  if(falling || pressure!==target || scene.body.spreadGrips.length || ((gesture==="key"||gesture==="mouse") && target<1))requestDraw();
 }
 function begin(mode,cells){
- gesture=mode;touched=[...new Set(cells.filter(Boolean))];lastContacts=touched;holdStart=performance.now();target=peak=0;
+ gesture=mode;touched=[...new Set(cells.filter(Boolean))];lastContacts=touched;holdStart=performance.now();target=peak=clayPeak=0;
  nextWet=0;lastForceTime=holdStart;requestDraw();
 }
 function applyForce(time){
+ if(current.fill==="clay" && touched.length){
+  const load=Math.max(0,target-.09);
+  if(load>clayPeak){
+   scene.body.compress(touched,load-clayPeak);clayPeak=load;
+  }
+ }
  if(target<=peak || !touched.length)return;
  const threshold=limits[current.shell],delta=Math.max(0,target-Math.max(threshold,peak));peak=target;
  if(delta===0)return;
@@ -136,7 +142,7 @@ canvas.onpointerdown=e=>{
   }
  }else if(contacts.size===1){angle=0;startTouch(p,true);}
  else{
-  const [a,b]=contacts.values();startGap=closestGap=distance(a,b);angle=Math.atan2(a.y-b.y,b.x-a.x);
+  const [a,b]=contacts.values();startGap=closestGap=distance(a,b);pullingApart=false;angle=Math.atan2(a.y-b.y,b.x-a.x);
   for(const finger of [a,b]){
    finger.origin=scene.point(finger.x,finger.y);finger.cell=scene.hit(finger.origin);
   }
@@ -159,10 +165,19 @@ canvas.onpointermove=e=>{
    touched=lastContacts=[...new Set([a.cell,b.cell].filter(Boolean))];
   }
   angle=Math.atan2(a.y-b.y,b.x-a.x);
+  if(pullingApart){
+   widestPull=Math.max(widestPull,gap);
+   if(widestPull-gap>5){
+    pullingApart=false;startGap=widestPull;closestGap=gap;peak=clayPeak=0;scene.releasePull();
+   }
+  }
   if(gap<=closestGap){closestGap=gap;a.origin=pa;b.origin=pb;}
-  target=clamp((startGap-gap)/Math.max(24,startGap*.51));
+  if(!pullingApart && gap>closestGap+3 && a.cell && b.cell && a.cell!==b.cell){
+   pullingApart=true;widestPull=gap;
+  }
+  target=pullingApart?0:clamp((startGap-gap)/Math.max(24,startGap*.51));
   applyForce(performance.now());
-  if(gap>closestGap+3 && a.cell && b.cell && a.cell!==b.cell){
+  if(pullingApart){
    scene.spread(a.cell,b.cell,[pa[0]-a.origin[0],pa[1]-a.origin[1]],[pb[0]-b.origin[0],pb[1]-b.origin[1]]);
    requestDraw();return;
   }
@@ -240,13 +255,19 @@ $("sound").onclick=()=>{
 };
 $("restore").onclick=()=>{choose(current);flash("已重捏");};
 $("nextToy").onclick=()=>choose(recipes[(recipes.indexOf(current)+1)%recipes.length]);
-$("openRecipe").onclick=()=>$("recipePanel").showModal();
+const workshopViews=document.querySelectorAll(".workshop-views button");
+for(const button of workshopViews)button.onclick=()=>{
+ for(const tab of workshopViews){
+  const selected=tab===button;
+  tab.setAttribute("aria-pressed",String(selected));$(tab.dataset.view).hidden=!selected;
+ }
+};
 $("help").onclick=()=>$("helpPanel").showModal();
 const options={
  shape:{auto:"随配",...Object.fromEntries(Object.entries(varieties).map(([key,v])=>[key,v.fruit]))},
  shell:{auto:"随配",...shells},fill:{auto:"随配",...Object.fromEntries(Object.entries(materials).map(([key,v])=>[key,v.name]))}
 };
-const defaultPart={shape:"auto",shell:"auto",fill:"auto"};
+const defaultPart={shape:"auto",shell:"auto",fill:"clay"};
 for(const field of document.querySelectorAll("[data-part]")){
  const part=field.dataset.part,group=document.createElement("div");group.className="options";
  for(const [value,name] of Object.entries(options[part])){
@@ -301,7 +322,7 @@ $("recipeForm").onsubmit=e=>{
   const key=form.get(part);return key!=="auto" && Object.hasOwn(options[part],key)?key:randomPart(part);
  });
  const r=remember(recipe(...parts,crypto.getRandomValues(new Uint32Array(1))[0],colorControls.shellColor.value,colorControls.coreColor.value));
- progress.made++;save();$("recipePanel").close();choose(r);
+ progress.made++;save();choose(r);
 };
 function seedCode(r){return [r.shape,r.shell,r.fill,r.seed.toString(36),...[r.shellColor,r.coreColor].map(v=>v.replace("#",""))].join("-");}
 $("openSeed").onclick=()=>{$("seedInput").value=seedCode(current);$("seedMessage").textContent="";$("seedPanel").showModal();};

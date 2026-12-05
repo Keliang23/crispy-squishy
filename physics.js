@@ -311,7 +311,9 @@ class FillingPhysics {
   squeeze(cell,delta,pressure){
     let mark=this.marks.find(m=>m.cell===cell);
     if(!mark){if(this.marks.length===8)this.marks.shift();mark={cell,depth:0};this.marks.push(mark);}
-    mark.depth=clamp(mark.depth+delta*(this.fluid?.22:.65),0,this.fluid?.14:.38);
+    // Clay stores the main indentation in the body; the surface mark adds fingertip detail.
+    const clay=this.recipe.fill==="clay";
+    mark.depth=clamp(mark.depth+delta*(clay?.15:this.fluid?.22:.65),0,clay?.10:this.fluid?.14:.38);
     if(!this.fluid)return true;
     const volume=Math.min(this.remaining,delta*(this.runny?.046:.034));
     if(volume<=0)return false;

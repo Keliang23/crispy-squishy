@@ -2,13 +2,14 @@
 body[data-page="site"]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body[data-page="site"] input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 #game:active{cursor:grabbing}#siteFooter #help{padding:0;width:30px;font:19px Georgia,serif}
-#recipePanel{width:min(450px,calc(100vw - 30px));max-height:min(80dvh,740px)}
+.workshop-views{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin:14px 0;padding:3px;border:1px solid var(--rule);border-radius:10px}
+.workshop-views button{min-height:40px;border-radius:7px;color:var(--ink)}
+.workshop-views button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #recipeForm{margin:14px 0 20px}#recipeForm fieldset{border:0;padding:0;margin:0 0 15px}#recipeForm legend{font:600 17px var(--serif);margin:0 0 6px}.options{display:flex;flex-wrap:wrap;gap:6px}.options label{position:relative;cursor:pointer}.options input{opacity:0;position:absolute}.options span{display:grid;place-items:center;border:1px solid var(--rule);border-radius:8px;padding:5px 13px;min-height:40px;font-size:14px}.options input:checked+span{background:#494352;color:#fff0c7;border-color:#494352}.options input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}.brick{background:linear-gradient(30deg,#7b98b5,#d4e4f5,#ba9fca)}
 .recipe-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:7px}.recipe-actions button{min-height:40px;padding:6px 14px;border:1px solid var(--rule);border-radius:6px}
 .recipe-actions .solid{background:var(--ink);color:var(--paper)}
 #shopPage .tool-row{width:100%;text-align:left;align-items:center}
 #shopPage .tool-row:hover .tool-level{color:var(--gold)}
-.mix-mark{display:grid;place-items:center;border:1px solid var(--rule);border-radius:50%;font:24px var(--sans)}
 .seal{background:radial-gradient(at 32% 26%,#fffcf4,#eee6cc 65%,#a9bfaf)}
 .seal.rose{background:radial-gradient(at 32% 26%,#ffdac1,#eaa38f 65%,#b47570)}
 #shopPage .tool-row .swatch{width:min(100%,36px);height:auto;aspect-ratio:1}

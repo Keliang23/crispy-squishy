@@ -72,9 +72,16 @@ function recording(group,level,rate,cutoff,delay=0,portion=1){
   source.connect(lp);lp.connect(g);g.connect(group==="waxRub"?inside:master);source.start(when,start,length);
   source.onended=()=>{source.disconnect();lp.disconnect();g.disconnect();};
 }
+const shellVoices={
+  thin:{rate:1.13,cutoff:7900,spacing:.80},
+  medium:{rate:1,cutoff:6200,spacing:1},
+  thick:{rate:.84,cutoff:4600,spacing:1.28}
+};
 function snapSound(force,small,split,loose,loadingRate=1){
   if(!audio||muted)return;
-  const t=audio.currentTime,rate={thin:1.04,medium:.98,thick:.87}[current.shell];
+  const t=audio.currentTime,voice=shellVoices[current.shell];
+  const grain=(Math.imul(current.seed,2654435761)>>>0)/4294967296;
+  const rate=voice.rate*(.95+.10*grain),cutoff=voice.cutoff*(.94+.12*grain);
   if(split || small){
     const hold=split?.16:.085;
     quietUntil=Math.max(quietUntil,t+hold);
@@ -85,16 +92,16 @@ function snapSound(force,small,split,loose,loadingRate=1){
   if(split && t-lastBreak>.135){
     lastBreak=t;
     const drive=clamp(loadingRate/3,.12,1),count=Math.min(2,Math.max(0,split-1)+Math.floor(small*.22));
-    recording("waxBreak",.94+.17*force,rate*(.97+.06*drive),6600+900*drive);
+    recording("waxBreak",.94+.17*force,rate*(.97+.06*drive),cutoff*(.90+.10*drive));
     let delay=0;
     for(let i=0;i<count;i++){
-      delay+=between(.019,.045)*(1.13-.26*drive);
-      recording("waxCrumb",between(.23,.40)/(1+i*.55),rate*between(.90,1.06),between(3400,4950),delay);
+      delay+=between(.019,.045)*(1.13-.26*drive)*voice.spacing;
+      recording("waxCrumb",between(.23,.40)/(1+i*.55),rate*between(.90,1.06),cutoff*between(.58,.74),delay);
     }
     navigator.vibrate?.(current.shell==="thick"?15:8);
   }else if(small && t-lastTickSound>.065 && t-lastBreak>.10){
     lastTickSound=t;
-    recording(small>=2?"waxBreak":"waxCrumb",small>=2?.63+.10*force:.37,rate,6500);
+    recording(small>=2?"waxBreak":"waxCrumb",small>=2?.63+.10*force:.37,rate,cutoff);
   }
   if(loose && t-lastFlake>.085){
     lastFlake=t;

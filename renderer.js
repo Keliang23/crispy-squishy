@@ -615,9 +615,14 @@ function createScene(canvas){
  get cells(){return cells;},get filling(){return filling;},
  get body(){return body;},
  stretch(cell,dx,dy,cursor,travel){
-  const dest=cursor?hit(cursor,false,cell):null;
-  let delta=rotateAroundY([clamp(dx,-1.4,1.4),clamp(dy,-1.4,1.4)*Math.cos(pitch),.10-dy*Math.sin(pitch)],-yaw);
-  if(dest)delta=minus(body.position(dest),cell.center);
+  const clay=body.kind==="clay",reach=Math.hypot(dx,dy);
+  let dest=cursor && (!clay || reach>.22)?hit(cursor,false,cell):null;
+  let delta=rotateAroundY([clamp(dx,-1.4,1.4),clamp(dy,-1.4,1.4)*Math.cos(pitch),(clay?0:.10)-dy*Math.sin(pitch)],-yaw);
+  if(dest && clay){
+   const gripStart=body.grip?.start||cell.shift;
+   const hand=plus(plus(cell.center,gripStart),body.pullOffset(delta));
+   if(Math.hypot(...minus(body.position(dest),hand))>.26)dest=null;
+  }else if(dest)delta=minus(body.position(dest),cell.center);
   const mix=travel && filling.knead(cell,dest?.center||plus(cell.center,delta),travel,cells);
   body.drag(cell,delta,dest);return mix;
  },
