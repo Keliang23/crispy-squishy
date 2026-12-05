@@ -27,6 +27,33 @@ function fruitSurface(d,shape) {
     return [x*radius*.85,y*radius*.73,z*radius*.78];
   }
   if(shape==="watermelon")return [1.07*x,.79*y,.84*z];
+  if(shape==="express"){
+    // One continuous skin across the boiler, the coupling and the passenger car.
+    const side=Math.hypot(y,z);
+    if(side<1e-7)return [1.23*x,0,0];
+    const along=1.21*x,cap=Math.sqrt(Math.max(0,1-x**10));
+    const up=y/side,out=z/side;
+    const cab=clamp((along+.54)/.29),coupling=Math.exp(-((along-.08)**2)/.016);
+    const section=1+cab*((up**6+out**6)**(-1/6)-1);
+    const funnel=.19*Math.exp(-((along+.78)**2)/.015)*Math.max(0,up)**5;
+    const hoops=Math.max(...[-.92,-.56].map(at=>Math.exp(-((along-at)**2)/.00064)));
+    const top=.29+.14*cab-.13*coupling+funnel+.020*hoops;
+    const wheel=Math.max(...[-.90,-.51,.37,.91].map(at=>Math.exp(-((along-at)**2)/.019)));
+    const bottom=.27+.125*wheel;
+    const prow=clamp((-along-.58)/.48)*Math.max(0,-up);
+    const width=(.31+.070*cab-.09*coupling+.13*prow+.020*hoops)*cap;
+    const pilot=.30*prow*cap;
+    return [along-pilot,up*section*cap*(up>0?top:bottom),out*section*width];
+  }
+  if(shape==="duckegg"){
+    const width=.71-.12*y;
+    return [x*width,.97*y,z*width*.96];
+  }
+  if(shape==="saucer"){
+    const r=Math.hypot(x,z),dome=.19+.48*Math.exp(-4*r*r);
+    const rim=1+.08*Math.exp(-90*y*y);
+    return [x*rim,y*(y>0?dome:.32),z*rim];
+  }
   if(shape==="pudding"){
     const side=Math.hypot(x,z),round=(side**6+y**6)**(-1/6);
     const flutes=1+.045*Math.cos(10*Math.atan2(z,x))*side**2;
@@ -204,7 +231,81 @@ function shellGeometry(r){
       }
     });
   }
+  if(r.shape==="express")embossExpress(cells);
   return cells;
+}
+// Fit the fittings to the triangulated wax itself. Each small face belongs to
+// the shell fragment directly underneath it and follows that fragment as it cracks.
+function embossExpress(cells){
+  const bins=new Map(),pitch=.12;
+  const key=(x,y)=>Math.floor(x/pitch)+","+Math.floor(y/pitch);
+  for(const cell of cells){
+    const vertices=cell.mesh;
+    for(let i=0;i<vertices.length;i+=24){
+      const a=vertices.slice(i,i+3),b=vertices.slice(i+8,i+11),c=vertices.slice(i+16,i+19);
+      const det=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+      if(Math.abs(det)<1e-8)continue;
+      const triangle={a,b,c,det,cell};
+      for(let x=Math.floor(Math.min(a[0],b[0],c[0])/pitch);x<=Math.floor(Math.max(a[0],b[0],c[0])/pitch);x++){
+        for(let y=Math.floor(Math.min(a[1],b[1],c[1])/pitch);y<=Math.floor(Math.max(a[1],b[1],c[1])/pitch);y++){
+          const bin=x+","+y;if(!bins.has(bin))bins.set(bin,[]);bins.get(bin).push(triangle);
+        }
+      }
+    }
+  }
+  for(const side of [-1,1]){
+    function surface(x,y,lift){
+      let front=-Infinity,owner=null;
+      for(const {a,b,c,det,cell} of bins.get(key(x,y))||[]){
+        const u=((x-a[0])*(c[1]-a[1])-(y-a[1])*(c[0]-a[0]))/det;
+        const v=((b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]))/det;
+        if(u<-.0001 || v<-.0001 || u+v>1.0001)continue;
+        const depth=side*(a[2]+u*(b[2]-a[2])+v*(c[2]-a[2]));
+        if(depth>front){front=depth;owner=cell;}
+      }
+      return owner?{p:[x,y,side*(front+lift)],owner}:null;
+    }
+    function face(a,b,c,finish){
+      if(!a || !b || !c)return;
+      let n=unit(cross(minus(b.p,a.p),minus(c.p,a.p)));
+      if(n[2]*side<0)n=times(n,-1);
+      const owner=b.owner===c.owner?b.owner:a.owner;
+      for(const v of [a,b,c])vertex(owner.mesh,v.p,n,[0,finish]);
+    }
+    // Profiles give each wheel a dark tire, brass rim, recessed web and axle cap.
+    for(const x of [-.90,-.51,.37,.91]){
+      let last=[];
+      for(const [radius,lift,finish] of [[.120,.004,2],[.114,.033,2],[.095,.041,3],[.083,.025,3],[.032,.026,4],[.028,.050,3],[0,.054,3]]){
+        const ring=Array.from({length:24},(_,i)=>surface(x+radius*Math.cos(TAU*i/24),-.232+radius*Math.sin(TAU*i/24),lift));
+        if(last.length)for(let i=0;i<24;i++){
+          const j=(i+1)%24;face(last[i],last[j],ring[i],finish);
+          if(radius)face(last[j],ring[j],ring[i],finish);
+        }
+        last=ring;
+      }
+    }
+    for(const [left,right] of [[-.90,-.51],[.37,.91]]){
+      let old=[];
+      for(let i=0;i<=10;i++){
+        const x=left+(right-left)*i/10,y=-.232+.018*Math.sin(i*Math.PI/10);
+        const next=[surface(x,y-.010,.054),surface(x,y+.010,.054)];
+        if(i){face(old[0],old[1],next[0],5);face(old[1],next[1],next[0],5);}
+        old=next;
+      }
+    }
+    // Bevel the glazing with a raised frame and clipped Art Deco corners.
+    for(const x of [-.23,.295,.525,.755,.985]){
+      const outline=[[-1,-.85],[-.8,-1],[.8,-1],[1,-.85],[1,.6],[.63,1],[-.63,1],[-1,.6]];
+      let last=[];
+      for(const [w,h,lift] of [[.084,.103,.004],[.080,.099,.021],[.065,.083,.021],[.061,.078,.008]]){
+        const ring=outline.map(([u,v])=>surface(x+u*w,.15+v*h,lift));
+        if(last.length)for(let i=0;i<8;i++){
+          const j=(i+1)%8;face(last[i],last[j],ring[i],3);face(last[j],ring[j],ring[i],3);
+        }
+        last=ring;
+      }
+    }
+  }
 }
 function leafMesh(angle,length,width,drop,berry){
   return sphereGrid((u,v)=>{

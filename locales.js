@@ -58,6 +58,11 @@ const messages=new Map(`脆皮|Crispy|脆皮|パリッと|Crispy|Crispy|Crispy
 焦糖布丁|Caramel pudding|焦糖布丁|カラメルプリン|Flan de caramelo|Karamellpudding|Flan au caramel
 扇贝糖|Seashell candy|扇貝糖|貝殻キャンディ|Caramelo de concha|Muschelbonbon|Bonbon coquillage
 小柠檬|Little lemon|小檸檬|ミニレモン|Limoncito|Kleine Zitrone|Petit citron
+星穹列车|Astral Express|星穹列車|星穹列車|Expreso Astral|Astralexpress|Astral Express
+咸鸭蛋|Salted duck egg|鹹鴨蛋|塩漬けのアヒル卵|Huevo de pato salado|Gesalzenes Entenei|Œuf de cane salé
+咸鸭蛋黄|Salted egg yolk|鹹鴨蛋黃|塩漬け卵の黄身|Yema salada|Gesalzenes Eigelb|Jaune d’œuf salé
+布丁弹弹|Bouncy pudding|布丁彈彈|ぷるぷるプリン|Flan saltarín|Wackelpudding|Flan rebondissant
+星环飞碟|Orbital saucer|星環飛碟|星環の円盤|Platillo orbital|Orbitale Untertasse|Soucoupe orbitale
 薄脆壳|Thin shell|薄脆殼|薄いパリパリ殻|Capa fina|Dünne Hülle|Coque fine
 蜡脆壳|Classic wax shell|蠟脆殼|定番のワックス殻|Capa clásica de cera|Klassische Wachshülle|Coque de cire classique
 厚脆壳|Thick shell|厚脆殼|厚い殻|Capa gruesa|Dicke Hülle|Coque épaisse

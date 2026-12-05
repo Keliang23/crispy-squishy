@@ -12,6 +12,9 @@ varieties.flower={fruit:"梅花糕",shellTint:"#e6a6b8",coreTint:"#f7d799"};
 varieties.pudding={fruit:"焦糖布丁",shellTint:"#f5ce88",coreTint:"#ffe6aa"};
 varieties.scallop={fruit:"扇贝糖",shellTint:"#eda7a1",coreTint:"#ffe2d6"};
 varieties.lemon={fruit:"小柠檬",shellTint:"#f3d359",coreTint:"#fff0bc"};
+varieties.express={fruit:"星穹列车",shellTint:"#36445c",coreTint:"#adb9e8"};
+varieties.duckegg={fruit:"咸鸭蛋",shellTint:"#d4dfcb",coreTint:"#efa24b"};
+varieties.saucer={fruit:"星环飞碟",shellTint:"#9bbdd3",coreTint:"#dbb6e2"};
 const shapeKeys=Object.keys(varieties);
 const shells = {thin:"薄脆壳",medium:"蜡脆壳",thick:"厚脆壳"};
 const limits = {thin:.18,medium:.29,thick:.40};
@@ -27,6 +30,12 @@ const pigments=[
  ["蓝莓","#6575c6"],["葡萄","#a47fc9"],["奶白","#fff0d8"],["可可","#82503e"]
 ];
 const waxColors={peach:"#ffc988",berry:"#ea4368",cocoa:"#e9ae43",brick:"#bc76c1",seal:"#ffdcc1"};
+const featured=[
+  {shape:"express",shell:"medium",fill:"clay",seed:71001,title:"星穹列车"},
+  {shape:"duckegg",shell:"thin",fill:"clay",seed:71002,title:"咸鸭蛋黄"},
+  {shape:"pudding",shell:"thin",fill:"foam",seed:71003,title:"布丁弹弹"},
+  {shape:"saucer",shell:"thick",fill:"slime",seed:71004,title:"星环飞碟"}
+];
 function recipe(shape,shell,fill,seed,shellColor="auto",coreColor="auto"){
   if(retiredFills.has(fill))fill="clay";
   const v=varieties[shape],m=materials[fill];
@@ -35,10 +44,15 @@ function recipe(shape,shell,fill,seed,shellColor="auto",coreColor="auto"){
     if(shell==="thin")title="奶霜薄蜡";
     if(shell==="thick")title="蜜桃厚蜡";
   }
+  if(shellColor==="auto" && coreColor==="auto"){
+    const preset=featured.find(p=>p.shape===shape && p.fill===fill && p.shell===shell && p.seed===seed);
+    if(preset)title=preset.title;
+  }
   return {shape,shell,fill,seed,shellColor,coreColor,title,filling:v[fill]||m.name};
 }
 const samples=[
-  recipe("seal","thin","clay",493),recipe("watermelon","thin","clay",6108),
+  recipe("seal","thin","clay",493),...featured.map(p=>recipe(p.shape,p.shell,p.fill,p.seed)),
+  recipe("watermelon","thin","clay",6108),
   recipe("milkcandy","medium","slime",9031),recipe("star","thin","foam",7305),
   recipe("flower","medium","clay",5274),recipe("seal","thick","clay",500),
   recipe("peach","thin","clay",4281),recipe("brick","thin","slime",2954),recipe("cocoa","thick","foam",3160),
