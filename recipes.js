@@ -1,0 +1,38 @@
+const varieties = {
+  peach: {fruit:"白桃", jam:"蜜桃稠蜡", juice:"白桃熔蜡", wax:["#fff2c9","#ffd4a3","#f29689","#bf6060"], filling:"#e67155"},
+  berry: {fruit:"草莓", jam:"草莓稠蜡", juice:"草莓熔蜡", wax:["#ffd0ad","#fc8e79","#cf4851","#892d45"], filling:"#bd3049"},
+  cocoa: {fruit:"可可球", jam:"可可稠蜡", juice:"琥珀熔蜡", wax:["#efd0a6","#c19574","#88604d","#50362e"], filling:"#704333"}
+};
+varieties.brick={fruit:"软心砖",jam:"莓紫稠蜡",juice:"葡萄熔蜡"};
+varieties.seal={fruit:"奶团",jam:"奶油稠蜡",juice:"奶油熔蜡"};
+const shells = {thin:"薄脆壳",medium:"蜡脆壳",thick:"厚脆壳"};
+const limits = {thin:.18,medium:.29,thick:.40};
+const materials = {
+  jam:   {name:"浓稠蜡心", suffix:"爆浆", liquid:true},
+  juice: {name:"柔流蜡心", suffix:"流心", liquid:true},
+  clay:  {name:"黏性橡皮泥", suffix:"泥芯"},
+  foam:  {name:"慢回弹绵芯", suffix:"软芯"},
+  slime: {name:"拉伸黏芯", suffix:"拉丝"}
+};
+const pigments=[
+ ["玫瑰","#e35d82"],["蜜桃","#ff9d89"],["柑橘","#ff9344"],["琥珀","#e9ae43"],
+ ["柠檬","#f4dc60"],["青提","#a4ce78"],["薄荷","#76c8ac"],["湖蓝","#72badb"],
+ ["蓝莓","#6575c6"],["葡萄","#a47fc9"],["奶白","#fff0d8"],["可可","#82503e"]
+];
+const waxColors={peach:"#ffc988",berry:"#ea4368",cocoa:"#e9ae43",brick:"#bc76c1",seal:"#ffdcc1"};
+function recipe(shape,shell,fill,seed,shellColor="auto",coreColor="auto"){
+  const v=varieties[shape],m=materials[fill];
+  let title=v.fruit+m.suffix;
+  if(shape==="seal" && fill==="clay" && shellColor==="auto" && coreColor==="auto"){
+    if(shell==="thin")title="奶霜薄蜡";
+    if(shell==="thick")title="蜜桃厚蜡";
+  }
+  return {shape,shell,fill,seed,shellColor,coreColor,title,filling:v[fill]||m.name};
+}
+const samples=[recipe("seal","thin","clay",493),recipe("seal","thick","clay",500),recipe("peach","thin","jam",4281),recipe("brick","thin","slime",2954),recipe("cocoa","thick","foam",3160),recipe("cocoa","thin","juice",parseInt("3az",36),"#76c8ac")];
+function seeded(seed) {
+  return () => {
+    seed = (Math.imul(seed,1664525)+1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}

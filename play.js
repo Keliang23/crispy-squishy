@@ -1,0 +1,322 @@
+const $=id=>document.getElementById(id),canvas=$("game"),contacts=new Map();
+let current=samples[0],scene=null,recipes=[...samples],page="site",gesture="idle";
+let holdStart=0,startGap=0,angle=0,target=0,pressure=0,peak=0,nextWet=0,frame=0;
+let touched=[],lastContacts=[],hintTimer,lastForceTime=0;
+let closestGap=0;
+const progress={xp:0,flows:0,made:0};
+try{
+ const saved=JSON.parse(localStorage.getItem("crispy-squishy-progress")||"{}");
+ for(const k of Object.keys(progress))if(Number.isSafeInteger(saved[k]) && saved[k]>=0)progress[k]=saved[k];
+}catch{}
+function save(){try{localStorage.setItem("crispy-squishy-progress",JSON.stringify(progress));}catch{}}
+function hud(){
+ $("level").textContent=(1+Math.floor(progress.xp/14))+" 级";$("xp").value=progress.xp%14;
+ $("stats").textContent=(progress.xp%14)+" / 14";
+ $("progress").value=scene?scene.cells.reduce((a,c)=>a+c.damage,0)*100/scene.cells.length:0;
+}
+function flash(text){clearTimeout(hintTimer);$("advance").textContent=text;$("advance").hidden=false;hintTimer=setTimeout(()=>$("advance").hidden=true,1050);}
+function awards(){
+ const rows=[["初次破壳","捏裂一块脆壳",progress.xp,1],["夹心冒头","挤出一次夹心",progress.flows,1],["配方师","生成三份配方",progress.made,3]];
+ $("earned").textContent=rows.filter(([, ,n,max])=>n>=max).length+" / "+rows.length;
+ $("achievements").replaceChildren(...rows.map(([name,info,n,max])=>{
+  const li=document.createElement("li");li.className="achievement"+(n>=max?" complete":"");
+  const medal=document.createElement("span");medal.className="medal";
+  const copy=document.createElement("div");copy.className="description";
+  const title=document.createElement("b"),desc=document.createElement("small"),tally=document.createElement("span");
+  title.textContent=name;desc.textContent=info;tally.className="tally";tally.textContent=Math.min(n,max)+" / "+max;copy.append(title,desc);li.append(medal,copy,tally);return li;
+ }));
+}
+function shelf(){
+ $("cards").replaceChildren(...recipes.map(r=>{
+  const btn=document.createElement("button");btn.className="tool-row";
+  const mark=document.createElement("i");mark.className="swatch "+r.shape;
+  const copy=document.createElement("span");copy.className="tool-copy";
+  const title=document.createElement("strong"),sub=document.createElement("small"),action=document.createElement("span");
+  title.textContent=r.title;sub.textContent=[shells[r.shell],r.filling,...[r.shellColor,r.coreColor].filter(v=>v!=="auto").map(colorLabel)].join(" · ");
+  if(r.shape==="seal" && r.shell==="thick")mark.classList.add("rose");
+  if(r.shellColor!=="auto")mark.style.background=r.shellColor;action.textContent="试捏 ›";action.className="tool-level";
+  copy.append(title,sub);btn.append(mark,copy,action);btn.onclick=()=>choose(r);return btn;
+ }));
+}
+function stopGesture(){
+ delete canvas.dataset.cursor;scene?.releasePull();contacts.clear();gesture="idle";target=0;touched=[];requestDraw();
+}
+function navigate(dest){
+ stopGesture();page=dest;document.body.dataset.page=dest;
+ $("shopPage").hidden=dest!=="shop";$("awardPage").hidden=dest!=="award";canvas.tabIndex=dest==="site"?0:-1;
+ document.querySelectorAll("[data-tab]").forEach(b=>{if(b.dataset.tab===dest)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
+ if(dest==="award")awards();if(dest==="shop")shelf();
+ if(dest==="site")requestDraw();
+}
+function choose(r){
+ clearTimeout(hintTimer);$("advance").hidden=true;
+ current=r;scene?.load(r);pressure=target=peak=0;lastContacts=[];$("sceneName").textContent=r.title;hud();navigate("site");
+}
+function requestDraw(){if(scene && !frame && page==="site")frame=requestAnimationFrame(draw);}
+function draw(t){
+ frame=0;if(!scene || page!=="site")return;
+ if(gesture==="mouse")target=Math.max(target,clamp(limits[current.shell]+.13+(t-holdStart)/1050));
+ if(gesture==="key")target=clamp((t-holdStart-245)/1160);
+ if(gesture==="key" || gesture==="pinch" || gesture==="mouse")applyForce(t);
+ pressure+=(target-pressure)*.34;if(Math.abs(target-pressure)<.001)pressure=target;
+ const falling=scene.render(pressure,angle,t,lastContacts);
+ if(falling || pressure!==target || scene.body.spreadGrips.length || ((gesture==="key"||gesture==="mouse") && target<1))requestDraw();
+}
+function begin(mode,cells){
+ gesture=mode;touched=[...new Set(cells.filter(Boolean))];lastContacts=touched;holdStart=performance.now();target=peak=0;
+ nextWet=0;lastForceTime=holdStart;requestDraw();
+}
+function applyForce(time){
+ if(target<=peak || !touched.length)return;
+ const threshold=limits[current.shell],delta=Math.max(0,target-Math.max(threshold,peak));peak=target;
+ if(delta===0)return;
+ let scored=false,flowed=false,hairlines=0,breaks=0,loose=0;
+ for(const c of scene.cells){
+  let influence=0,nearestFinger=null;
+  for(const finger of touched){
+   const distance=Math.hypot(...minus(c.center,finger.center));
+   const weight=Math.exp(-distance*distance/(.12+.13*target));
+   if(weight>influence){influence=weight;nearestFinger=finger;}
+  }
+  if(influence<.16)continue;
+  const old=c.damage;
+  c.damage=clamp(old+delta*1.85*influence/c.toughness);
+  if(old>.38 && !c.flight)c.groundIn+=(1-c.groundIn)*c.adhesion*delta*influence*.85;
+  if(old>.55 && !c.flight)c.family.work+=delta*influence/c.family.members.length;
+  if(current.shape==="seal" && !c.hinge && nearestFinger){
+   const away=minus(c.center,nearestFinger.center);
+   const edge=c.hull.reduce((best,v)=>dot(v,away)>dot(best,away)?v:best);
+   c.hinge=plus(c.center,times(edge,.76));
+  }
+  if(old<.085 && c.damage>=.085){progress.xp++;scored=true;hairlines++;}
+  if(old<.50 && c.damage>=.50)breaks++;
+  if(old<.94 && c.damage>=.94)loose++;
+ }
+ const outlets=touched.filter(c=>c.damage>=.31);
+ const weight=c=>Math.exp(9*(c.damage-.7*c.toughness-.20*c.center[1]+.42*c.wet));
+ const totalWeight=outlets.reduce((sum,c)=>sum+weight(c),0);
+ const portions=outlets.map(c=>scene.filling.fluid?weight(c)/totalWeight:1/outlets.length);
+ for(const [i,c] of outlets.entries()){
+  if(c.damage<.31)continue;
+  const response=scene.filling.squeeze(c,delta*portions[i],target);
+  if(response && !c.wet){progress.flows++;scored=true;}
+  if(response)c.wet=clamp(c.wet+delta);
+  flowed||=response;
+ }
+ const loadingRate=delta/Math.max(.012,(time-lastForceTime)/1000);lastForceTime=time;
+ if(hairlines || breaks || loose)snapSound(target,hairlines,breaks,loose,loadingRate);
+ if(flowed && time>=nextWet){coreSound();nextWet=time+170;}
+ if(scored)save();hud();
+}
+function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function startTouch(p,poke){
+ p.startX=p.x;p.startY=p.y;p.travel=0;
+ begin(p.cell?"rub":"orbit",[p.cell]);
+ if(p.cell && poke){
+  target=limits[current.shell]+.22;pressure=Math.max(pressure,.24);applyForce(holdStart);
+  if(p.cell.damage>=.94)coreSound();
+ }
+}
+canvas.onpointerdown=e=>{
+ const mouse=e.pointerType==="mouse",orbit=mouse && (e.button===2 || (e.button===0 && e.shiftKey));
+ if(!scene || page!=="site" || (mouse && e.button!==0 && !orbit) || contacts.size>=2 || (mouse && contacts.size))return;
+ const pos=scene.point(e.clientX,e.clientY),cell=scene.hit(pos,!mouse);
+ const wet=!orbit && !contacts.size && scene.filling.fluid && !scene.hit(pos,false) && scene.trayPoint(pos,true);
+ if(gesture==="stir" && contacts.size)return;
+ e.preventDefault();if(!orbit)armSound();canvas.setPointerCapture(e.pointerId);
+ const p={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,cell,canPull:scene.body.tacky && cell?.damage>.38};
+ contacts.set(e.pointerId,p);
+ if(wet){p.tray=wet;begin("stir",[]);canvas.dataset.cursor="stir";return;}
+ if(mouse){
+  angle=0;
+  if(orbit || !cell){begin("orbit",[]);canvas.dataset.cursor="orbit";}
+  else{
+   begin("mouse",[cell]);target=limits[current.shell]+.13;pressure=Math.max(.12,pressure);
+   applyForce(holdStart);
+  }
+ }else if(contacts.size===1){angle=0;startTouch(p,true);}
+ else{
+  const [a,b]=contacts.values();startGap=closestGap=distance(a,b);angle=Math.atan2(a.y-b.y,b.x-a.x);
+  for(const finger of [a,b]){
+   finger.origin=scene.point(finger.x,finger.y);finger.cell=scene.hit(finger.origin);
+  }
+  scene.releasePull();begin("pinch",[a.cell,b.cell]);
+ }
+};
+canvas.onpointermove=e=>{
+ const p=contacts.get(e.pointerId);if(!p)return;
+ const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+ if(gesture==="stir"){
+  const dst=scene.trayPoint(scene.point(p.x,p.y));
+  if(scene.filling.surface.stir(p.tray,dst))rubSound(0);
+  p.tray=dst;requestDraw();return;
+ }
+ if(gesture==="pinch"){
+  const [a,b]=contacts.values(),gap=distance(a,b),pa=scene.point(a.x,a.y),pb=scene.point(b.x,b.y);
+  if(!a.cell || !b.cell || a.cell===b.cell){
+   if(a.cell && a.cell===b.cell)p.cell=scene.hit(p===a?pa:pb)||p.cell;
+   a.cell??=scene.hit(pa);b.cell??=scene.hit(pb);
+   touched=lastContacts=[...new Set([a.cell,b.cell].filter(Boolean))];
+  }
+  angle=Math.atan2(a.y-b.y,b.x-a.x);
+  if(gap<=closestGap){closestGap=gap;a.origin=pa;b.origin=pb;}
+  target=clamp((startGap-gap)/Math.max(24,startGap*.51));
+  applyForce(performance.now());
+  if(gap>closestGap+3 && a.cell && b.cell && a.cell!==b.cell){
+   scene.spread(a.cell,b.cell,[pa[0]-a.origin[0],pa[1]-a.origin[1]],[pb[0]-b.origin[0],pb[1]-b.origin[1]]);
+   requestDraw();return;
+  }
+  if(scene.body.spreadGrips.length)scene.releasePull();
+  const travel=Math.hypot(dx,dy)*2.92/canvas.clientHeight;
+  const fold=scene.pinchFold(a.cell,b.cell,Math.hypot(pa[0]-pb[0],pa[1]-pb[1]),travel);
+  if(fold?.mix)rubSound(fold.mix.chips,travel,fold.mix.embedded);
+  if(fold?.stuck){flash("夹心黏住了");coreSound();}
+ }else{
+  if(gesture==="mouse" && Math.hypot(p.x-p.startX,p.y-p.startY)>5){
+   if(p.canPull || (scene.body.tacky && p.cell?.damage>.50)){gesture="stretch";coreSound();}
+   else{
+    target=Math.max(target,clamp(limits[current.shell]+.13+Math.hypot(p.x-p.startX,p.y-p.startY)/115));
+    applyForce(performance.now());
+   }
+  }
+  if(gesture==="rub"){
+   const travel=Math.hypot(dx,dy);
+   p.travel+=travel;
+   if(scene.body.tacky && p.cell.damage>.38 && distance(p,{x:p.startX,y:p.startY})>3){
+    gesture="stretch";coreSound();
+   }else if(p.travel>=5){
+    const cell=scene.hit(scene.point(p.x,p.y),false);
+    if(cell){
+     p.cell=cell;touched=lastContacts=[cell];peak=limits[current.shell];
+     target=peak+Math.min(.18,p.travel/85);applyForce(performance.now());
+     if(cell.damage>=.94)rubSound(.1,p.travel*2.92/canvas.clientHeight);
+     p.startX=p.x;p.startY=p.y;
+    }
+    p.travel=0;
+   }
+  }
+  if(gesture==="stretch"){
+   const start=scene.point(p.startX,p.startY),here=scene.point(p.x,p.y);
+   const prev=scene.point(p.x-dx,p.y-dy);
+   target=0;const mix=scene.stretch(p.cell,here[0]-start[0],here[1]-start[1],here,Math.hypot(here[0]-prev[0],here[1]-prev[1]));
+   if(mix)rubSound(mix.chips,Math.hypot(here[0]-prev[0],here[1]-prev[1]),mix.embedded);
+  }
+  if(gesture==="orbit")scene.turn(dx*.009,dy*.005);
+ }
+ requestDraw();
+};
+function release(e){
+ if(!contacts.has(e.pointerId))return;
+ if(gesture==="stretch" && e.type==="pointerup"){
+  const p=contacts.get(e.pointerId);liftSound(Math.hypot(p.x-p.startX,p.y-p.startY)*2.92/canvas.clientHeight);
+ }
+ const stuck=scene?.releasePull(e.type==="pointerup" && gesture==="stretch");
+ if(stuck){flash("夹心黏住了");coreSound();}
+ delete canvas.dataset.cursor;contacts.delete(e.pointerId);
+ if(gesture==="pinch" && contacts.size){
+  const p=contacts.values().next().value;p.cell=scene.hit(scene.point(p.x,p.y));startTouch(p,false);
+ }else{gesture="idle";target=0;touched=[];requestDraw();}
+}
+canvas.oncontextmenu=e=>e.preventDefault();
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=release;
+for(const event of ["pointerup","touchend"]){
+ canvas.addEventListener(event,armSound,{capture:true,passive:true});
+}
+document.addEventListener("visibilitychange",()=>{
+ if(!document.hidden && audio && !muted)armSound();
+});
+canvas.onkeydown=e=>{
+ if(!scene)return;
+ if(e.code==="Space"){e.preventDefault();if(!e.repeat){armSound();angle=0;begin("key",[scene.hit([0,.08])]);}}
+ else if(e.key.startsWith("Arrow")){e.preventDefault();scene.turn(({ArrowLeft:-.16,ArrowRight:.16})[e.key]||0,({ArrowUp:.07,ArrowDown:-.07})[e.key]||0);requestDraw();}
+};
+canvas.onkeyup=e=>{if(e.code==="Space")stopGesture();};canvas.onblur=()=>{if(gesture==="key")stopGesture();};
+window.addEventListener("blur",stopGesture);
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>navigate(b.dataset.tab));
+$("sound").onclick=()=>{
+ muted=!muted && audio?.state==="running";if(!muted)armSound();if(master)master.gain.value=muted?0:.68;
+ $("sound").setAttribute("aria-pressed",String(!muted));const label=muted?"打开声音":"关闭声音";
+ $("sound").setAttribute("aria-label",label);$("sound").title=label;
+};
+$("restore").onclick=()=>{choose(current);flash("已重捏");};
+$("nextToy").onclick=()=>choose(recipes[(recipes.indexOf(current)+1)%recipes.length]);
+$("openRecipe").onclick=()=>$("recipePanel").showModal();
+$("help").onclick=()=>$("helpPanel").showModal();
+const options={
+ shape:Object.fromEntries(Object.entries(varieties).map(([key,v])=>[key,v.fruit])),
+ shell:{auto:"随配",...shells},fill:{auto:"随配",...Object.fromEntries(Object.entries(materials).map(([key,v])=>[key,v.name]))}
+};
+const defaultPart={shape:"seal",shell:"auto",fill:"auto"};
+for(const field of document.querySelectorAll("[data-part]")){
+ const part=field.dataset.part,group=document.createElement("div");group.className="options";
+ for(const [value,name] of Object.entries(options[part])){
+  const label=document.createElement("label"),input=document.createElement("input"),text=document.createElement("span");
+  input.type="radio";input.name=part;input.value=value;input.checked=defaultPart[part]===value;
+  text.textContent=name;label.append(input,text);group.append(label);
+ }
+ field.append(group);
+}
+const colorControls={};
+function colorLabel(value){
+ return value==="auto"?"本色":pigments.find(([,hex])=>hex===value)?.[0]||value.toUpperCase();
+}
+for(const field of document.querySelectorAll("[data-color]")){
+ const name=field.dataset.color,group=document.createElement("div");group.className="pigments";
+ const picker=document.createElement("input");picker.type="color";picker.value="#87becc";
+ const custom=document.createElement("label");custom.className="custom-tint";custom.title="自定义颜色";custom.textContent="+";
+ picker.setAttribute("aria-label",field.querySelector("legend").textContent.trim()+"自定义色");custom.append(picker);
+ const control={value:"auto",set(value){
+  this.value=value;
+  if(value!=="auto")picker.value=value;
+  for(const button of group.querySelectorAll("input[type=radio]"))button.checked=button.value===value;
+  custom.classList.toggle("active",!group.querySelector("input[type=radio]:checked"));
+  field.querySelector("small").textContent=colorLabel(value);
+ }};
+ colorControls[name]=control;
+ for(const [label,value] of [["本色","auto"],...pigments]){
+  const wrap=document.createElement("label"),radio=document.createElement("input"),swatch=document.createElement("i");
+  radio.type="radio";radio.name=name;radio.value=value;radio.setAttribute("aria-label",label);wrap.title=label;
+  swatch.style.setProperty("--pigment",value==="auto"?"linear-gradient(135deg,#eee6d6 48%,#aa9980 50%,#fffaf0 54%)":value);
+  radio.onchange=()=>control.set(value);wrap.append(radio,swatch);group.append(wrap);
+ }
+ picker.oninput=picker.onchange=()=>control.set(picker.value.toLowerCase());
+ group.append(custom);field.append(group);control.set("auto");
+}
+function randomPart(part){
+ const keys=Object.keys(options[part]).filter(key=>key!=="auto");
+ return keys[Math.floor(Math.random()*keys.length)];
+}
+$("random").onclick=()=>{
+ for(const part of Object.keys(options))$("recipeForm").elements.namedItem(part).value=randomPart(part);
+ for(const control of Object.values(colorControls))control.set(pigments[Math.floor(Math.random()*pigments.length)][1]);
+};
+function remember(r){
+ const item=recipes.find(v=>v.seed===r.seed && v.shape===r.shape && v.shell===r.shell && v.fill===r.fill && v.shellColor===r.shellColor && v.coreColor===r.coreColor);
+ if(item)return item;
+ recipes=[...samples,r,...recipes.slice(samples.length).slice(0,3)];return r;
+}
+$("recipeForm").onsubmit=e=>{
+ e.preventDefault();const form=new FormData($("recipeForm"));
+ const parts=["shape","shell","fill"].map(part=>{
+  const key=form.get(part);return key!=="auto" && Object.hasOwn(options[part],key)?key:randomPart(part);
+ });
+ const r=remember(recipe(...parts,crypto.getRandomValues(new Uint32Array(1))[0],colorControls.shellColor.value,colorControls.coreColor.value));
+ progress.made++;save();$("recipePanel").close();choose(r);
+};
+function seedCode(r){return [r.shape,r.shell,r.fill,r.seed.toString(36),...[r.shellColor,r.coreColor].map(v=>v.replace("#",""))].join("-");}
+$("openSeed").onclick=()=>{$("seedInput").value=seedCode(current);$("seedMessage").textContent="";$("seedPanel").showModal();};
+$("seedForm").onsubmit=e=>{
+ e.preventDefault();const code=$("seedInput").value.trim().toLowerCase();
+ const m=/^(peach|berry|cocoa|brick|seal)-(thin|medium|thick)-(jam|juice|foam|clay|slime)-([a-z0-9]{1,7})(?:-(auto|[0-9a-f]{6})-(auto|[0-9a-f]{6}))?$/.exec(code);
+ if(!m || parseInt(m[4],36)>0xffffffff){$("seedMessage").textContent="请输入完整的配方种子。";return;}
+ $("seedPanel").close();choose(remember(recipe(m[1],m[2],m[3],parseInt(m[4],36),...[m[5],m[6]].map(v=>!v||v==="auto"?"auto":"#"+v))));
+};
+function init(){
+ try{
+  scene=createScene(canvas);scene.resize();choose(current);$("loading").hidden=true;$("nextLot").hidden=false;
+ }catch(error){scene=null;$("loading").hidden=false;$("loading").textContent="无法载入 3D 场景。请用支持 WebGL 2 的浏览器，并启用硬件加速。";console.error(error);}
+}
+canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();stopGesture();scene=null;$("loading").textContent="正在恢复 3D 场景…";$("loading").hidden=false;});
+canvas.addEventListener("webglcontextrestored",init);
+new ResizeObserver(()=>{if(scene){scene.resize();requestDraw();}}).observe(canvas);
+hud();requestAnimationFrame(init);

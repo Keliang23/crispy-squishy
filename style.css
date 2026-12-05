@@ -1,0 +1,28 @@
+#game{max-width:1060px;cursor:grab;touch-action:none;user-select:none;-webkit-touch-callout:none}
+body[data-page="site"]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body[data-page="site"] input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+#game:active{cursor:grabbing}#siteFooter #help{padding:0;width:30px;font:19px Georgia,serif}
+#recipePanel{width:min(450px,calc(100vw - 30px));max-height:min(80dvh,740px)}
+#recipeForm{margin:14px 0 20px}#recipeForm fieldset{border:0;padding:0;margin:0 0 15px}#recipeForm legend{font:600 17px var(--serif);margin:0 0 6px}.options{display:flex;flex-wrap:wrap;gap:6px}.options label{position:relative;cursor:pointer}.options input{opacity:0;position:absolute}.options span{display:grid;place-items:center;border:1px solid var(--rule);border-radius:8px;padding:5px 13px;min-height:40px;font-size:14px}.options input:checked+span{background:#494352;color:#fff0c7;border-color:#494352}.options input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}.brick{background:linear-gradient(30deg,#7b98b5,#d4e4f5,#ba9fca)}
+.recipe-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:7px}.recipe-actions button{min-height:40px;padding:6px 14px;border:1px solid var(--rule);border-radius:6px}
+.recipe-actions .solid{background:var(--ink);color:var(--paper)}
+#shopPage .tool-row{width:100%;text-align:left;align-items:center}
+#shopPage .tool-row:hover .tool-level{color:var(--gold)}
+.mix-mark{display:grid;place-items:center;border:1px solid var(--rule);border-radius:50%;font:24px var(--sans)}
+.seal{background:radial-gradient(at 32% 26%,#fffcf4,#eee6cc 65%,#a9bfaf)}
+.seal.rose{background:radial-gradient(at 32% 26%,#ffdac1,#eaa38f 65%,#b47570)}
+#shopPage .tool-row .swatch{width:min(100%,36px);height:auto;aspect-ratio:1}
+.swatch{width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px #44362929}.peach{background:radial-gradient(at 32% 26%,#ffddb3,#ec997e 63%,#99545b)}.berry{background:radial-gradient(at 32% 26%,#fd8c75,#c44349 63%,#813c44)}.cocoa{background:radial-gradient(at 32% 26%,#c49b7b,#8b5c48 63%,#593d36)}
+#seedMessage{font-size:13px;color:var(--muted)}#loading{max-width:80%;text-align:center}.tool-copy{display:block}.tool-copy small{color:var(--muted);font-size:13px}.tool-copy strong{display:block;font:650 20px var(--serif)}
+@media (max-height:550px){#shopPage .tool-row{padding:10px 0}#recipeForm{margin-top:8px}}
+
+#game[data-cursor="orbit"]{cursor:grabbing}
+@media(hover:hover) and (pointer:fine){#game{cursor:pointer}}
+#recipeForm .colors legend small{font:12px var(--sans);color:var(--muted);margin-left:.5em}
+.pigments{display:flex;flex-wrap:wrap;gap:2px 4px;align-items:center}
+.pigments label{position:relative;display:grid;place-items:center;min-width:34px;height:39px;cursor:pointer}
+.pigments input[type=radio]{position:absolute;opacity:0}.pigments i,.custom-tint{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:var(--pigment);border:1px solid #45403935;font:15px var(--sans)}
+.pigments input:checked+i,.custom-tint.active{outline:2px solid var(--ink);outline-offset:2px}
+.pigments label:focus-within i,.custom-tint:focus-within{outline:2px solid var(--gold);outline-offset:3px}
+.pigments .custom-tint{min-width:26px;height:26px;margin:0 5px;overflow:hidden;background:conic-gradient(#f1b7a7,#e7d589,#a3ceba,#abbddd,#d8acd4,#f1b7a7)}
+.custom-tint input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}

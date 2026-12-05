@@ -1,0 +1,14 @@
+@font-face {
+  font-family: 'Yard Sans';
+  src: url('yard-sans.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Yard Serif';
+  src: url('yard-serif.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+}
