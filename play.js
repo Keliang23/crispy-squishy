@@ -254,7 +254,6 @@ $("sound").onclick=()=>{
  $("sound").setAttribute("aria-label",label);$("sound").title=label;
 };
 $("restore").onclick=()=>{choose(current);flash("已重捏");};
-$("nextToy").onclick=()=>choose(recipes[(recipes.indexOf(current)+1)%recipes.length]);
 const workshopViews=document.querySelectorAll(".workshop-views button");
 for(const button of workshopViews)button.onclick=()=>{
  for(const tab of workshopViews){
@@ -307,9 +306,16 @@ function randomPart(part){
  const keys=Object.keys(options[part]).filter(key=>key!=="auto");
  return keys[Math.floor(Math.random()*keys.length)];
 }
+function randomColor(){return pigments[Math.floor(Math.random()*pigments.length)][1];}
+function generateToy({shape,shell,fill},shellColor,coreColor){
+ const parts=[["shape",shape],["shell",shell],["fill",fill]].map(([part,key])=>
+  key && key!=="auto" && Object.hasOwn(options[part],key)?key:randomPart(part));
+ return recipe(...parts,crypto.getRandomValues(new Uint32Array(1))[0],shellColor,coreColor);
+}
+$("nextToy").onclick=()=>choose(generateToy({},randomColor(),randomColor()));
 $("random").onclick=()=>{
  for(const part of Object.keys(options))$("recipeForm").elements.namedItem(part).value=randomPart(part);
- for(const control of Object.values(colorControls))control.set(pigments[Math.floor(Math.random()*pigments.length)][1]);
+ for(const control of Object.values(colorControls))control.set(randomColor());
 };
 function remember(r){
  const item=recipes.find(v=>v.seed===r.seed && v.shape===r.shape && v.shell===r.shell && v.fill===r.fill && v.shellColor===r.shellColor && v.coreColor===r.coreColor);
@@ -317,11 +323,8 @@ function remember(r){
  recipes=[...samples,r,...recipes.slice(samples.length).slice(0,3)];return r;
 }
 $("recipeForm").onsubmit=e=>{
- e.preventDefault();const form=new FormData($("recipeForm"));
- const parts=["shape","shell","fill"].map(part=>{
-  const key=form.get(part);return key!=="auto" && Object.hasOwn(options[part],key)?key:randomPart(part);
- });
- const r=remember(recipe(...parts,crypto.getRandomValues(new Uint32Array(1))[0],colorControls.shellColor.value,colorControls.coreColor.value));
+ e.preventDefault();const form=Object.fromEntries(new FormData($("recipeForm")));
+ const r=remember(generateToy(form,colorControls.shellColor.value,colorControls.coreColor.value));
  progress.made++;save();choose(r);
 };
 function seedCode(r){return [r.shape,r.shell,r.fill,r.seed.toString(36),...[r.shellColor,r.coreColor].map(v=>v.replace("#",""))].join("-");}
