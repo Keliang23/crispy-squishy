@@ -14,6 +14,16 @@ try{
  if(Array.isArray(saved.seenToys))for(const code of saved.seenToys)if(typeof code==="string")seenToys.add(code);
  if(Array.isArray(saved.pendingAwards))pendingAwards=[...new Set(saved.pendingAwards.filter(id=>awardById.has(id)))];
 }catch{}
+const prismLimit=2,prismCounterKey="crispy-squishy-prism-draws";
+// Other tabs can still be playing an older snapshot of the main save.
+function syncPrismCount(){
+ try{
+  const stored=Number(localStorage.getItem(prismCounterKey));
+  if(Number.isSafeInteger(stored))progress.prisms=Math.max(progress.prisms,stored);
+  if(progress.prisms>stored)localStorage.setItem(prismCounterKey,String(progress.prisms));
+ }catch{}
+}
+syncPrismCount();
 for(const a of achievementBook)if(awardValue(a)>=a.goal)earnedIds.add(a.id);
 function persist(){
  try{localStorage.setItem("crispy-squishy-progress",JSON.stringify({...progress,seenToys:[...seenToys],pendingAwards}));}catch{}
@@ -413,15 +423,26 @@ function generateToy({shape,shell,fill},shellColor,coreColor){
   key && key!=="auto" && Object.hasOwn(options[part],key)?key:randomPart(part));
  return recipe(...parts,crypto.getRandomValues(new Uint32Array(1))[0],shellColor,coreColor);
 }
-function nextRandomToy(){
- if(seenToys.size>=100 && Math.random()<.05){
-  progress.prisms++;save();
-  return recipe("prism","thin","clay",crypto.getRandomValues(new Uint32Array(1))[0]);
+function claimPrism(){
+ syncPrismCount();
+ if(progress.prisms>=prismLimit)return null;
+ progress.prisms++;
+ try{localStorage.setItem(prismCounterKey,String(progress.prisms));}catch{}
+ save();
+ return recipe("prism","thin","clay",crypto.getRandomValues(new Uint32Array(1))[0]);
+}
+async function nextRandomToy(){
+ if(seenToys.size>=100 && progress.prisms<prismLimit && Math.random()<.05){
+  const rare=navigator.locks?await navigator.locks.request(prismCounterKey,claimPrism):claimPrism();
+  if(rare)return rare;
  }
  const pool=shapeKeys.filter(key=>key!=="prism"),shape=pool[Math.floor(Math.random()*pool.length)];
  return recipe(shape,randomPart("shell"),randomPart("fill"),crypto.getRandomValues(new Uint32Array(1))[0],randomColor(),randomColor());
 }
-$("nextToy").onclick=()=>choose(nextRandomToy());
+$("nextToy").onclick=async()=>{
+ const button=$("nextToy");button.disabled=true;
+ try{choose(await nextRandomToy());}finally{button.disabled=false;}
+};
 $("random").onclick=()=>{
  for(const part of Object.keys(options))$("recipeForm").elements.namedItem(part).value=randomPart(part);
  for(const control of Object.values(colorControls))control.set(randomColor());
