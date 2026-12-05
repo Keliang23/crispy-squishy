@@ -26,6 +26,25 @@ function fruitSurface(d,shape) {
     const radius=(x**6+y**6+z**6)**(-1/6);
     return [x*radius*.85,y*radius*.73,z*radius*.78];
   }
+  if(shape==="watermelon")return [1.07*x,.79*y,.84*z];
+  if(shape==="milkcandy"){
+    // A long lozenge with rounded ends and a soft spiral pressed into its sides.
+    const side=Math.hypot(y,z),radius=(x**6+side**6)**(-1/6);
+    const flute=1-.025*side*side*(1+Math.cos(3*Math.atan2(z,y)+5*x));
+    return [1.10*x*radius,.51*y*radius*flute,.55*z*radius*flute];
+  }
+  if(shape==="star" || shape==="flower"){
+    const star=shape==="star",radial=Math.hypot(x,y);
+    const angle=Math.atan2(y,x)-Math.PI/2;
+    const wave=Math.cos(5*angle);
+    const groove=((1-wave)*.5)**3;
+    const lobes=star?.77+.22*wave+.045*wave*wave:1-.30*groove;
+    const radius=1+(lobes-1)*radial**2;
+    const depth=star?.44:.53;
+    // Fade the outline modulation into the faces, keeping smooth front/back poles.
+    const dimple=star?1:1-.17*Math.exp(-(radial**2)/.055)-.23*groove*radial**2;
+    return [1.10*x*radius,1.05*y*radius,depth*z*dimple];
+  }
   const ripple=1+.010*Math.sin(12*x+3*y)*Math.cos(9*z);
   return [x*ripple,y*.87*ripple,z*ripple];
 }

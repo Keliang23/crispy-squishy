@@ -115,6 +115,29 @@ void main(){
    base=mix(vec3(.70,.095,.14),vec3(.98,.29,.19),clamp(.46+.29*p.y+.23*p.x+(cloud-.5)*.8,0.,1.));
    base=mix(base*.99,base*.61,pit);base=mix(base,vec3(.96,.71,.37),pip);
    rough=.32;coat=.49;relief=-.017*pit+.008*pip+(micro-.5)*.001;
+  }else if(shape>4.5){
+   base=shellTint;rough=.43;coat=.27;scatter=.19;
+   if(shape<5.5){
+    vec2 ring=vec2(p.y/.79,p.z/.84);
+    float longitude=atan(ring.x,ring.y);
+    float stripe=cos(10.*longitude+1.25*sin(4.*p.x+seed)+.48*sin(11.*p.x-3.*longitude)+.80*(cloud-.5));
+    float rind=smoothstep(.02,.65,stripe)*smoothstep(.04,.30,length(ring));
+    base=mix(base,base*vec3(.29,.48,.35),rind*.88)*(1.+.11*(micro-.5));
+    relief=(micro-.5)*.001;
+   }else if(shape<6.5){
+    float ribbon=cos(3.*atan(p.z/.55,p.y/.51)+5.*p.x);
+    float stripe=smoothstep(.05,.75,ribbon)*smoothstep(.03,.20,length(p.yz));
+    base=mix(base,base*vec3(.86,.62,.52),.62*stripe);
+    coat=.32;relief=-.0014*stripe;
+   }else if(shape<7.5){
+    float rim=smoothstep(.42,1.,length(p.xy));
+    base=mix(base,mix(base,vec3(1.,.96,.82),.38),rim);relief=(micro-.5)*.0005;
+   }else{
+    float radius=length(p.xy),petal=.5+.5*cos(5.*(atan(p.y,p.x)-1.5708));
+    base*=1.-.19*pow(1.-petal,3.)*smoothstep(.13,.55,radius);
+    base=mix(base,mix(base,vec3(1.,.90,.89),.48),petal*smoothstep(.12,.75,radius));
+    base=mix(base,vec3(.97,.78,.46),1.-smoothstep(.12,.18,radius));rough=.55;
+   }
   }else if(shape>3.5){
    float dip=clamp(.45-.38*p.y+.16*p.x+.14*(cloud-.5),0.,1.);
    base=mix(shellTint,mix(shellTint,vec3(1.,.94,.86),.29),dip);
@@ -154,7 +177,7 @@ void main(){
    if(coreKind==2.)pigment=vec3(.81,.59,.73);
    if(foam>.5)pigment=vec3(.98,.87,.76);
    if(coreKind==4.)pigment=vec3(.31,.58,.88);
-   if(customTint>.5 || (shape>3.5 && coreKind==2.))pigment=coreTint;
+   if(customTint>.5 || shape>4.5 || (shape>3.5 && coreKind==2.))pigment=coreTint;
    vec2 uv=p.xy+vec2(.36*p.z,.17*p.z);
    if(coreKind<1.5){
     float layer=.44+.36*cloud+.14*sin(5.*p.y+2.5*p.x+cloud*2.);
@@ -174,7 +197,7 @@ void main(){
     base=pigment*(.992+.045*(cloud-.5)-.039*bruise);
     rough=mix(.72,.43,polish);coat=.20+.21*polish;scatter=.15;
     float handled=.098*(stamp.y-.5)+.013*(stamp.x-stamp.y);
-    if(shape>3.5 && coreKind==2.){
+    if(shape>3.5 && shape<4.5 && coreKind==2.){
      float ribbon=.5+.5*sin(6.*p.y+3.*p.z+1.7*sin(4.*p.x+p.z));
      base=mix(base,mix(pigment,vec3(1.,.96,.90),.31),.13+.45*ribbon);
      handled*=.55;coat*=.65;
@@ -354,6 +377,14 @@ function createScene(canvas){
    if(r.coreColor==="auto" && r.fill==="clay")coreTint=rgb(r.shell==="thick"?"#ffbb9f":"#9ed5c9");
   }
   cells=shellGeometry(r);
+  const style=varieties[r.shape];
+  if(style.shellTint){
+   if(r.shellColor==="auto")shellTint=rgb(style.shellTint);
+   if(r.coreColor==="auto")coreTint=rgb(style.coreTint);
+   let lowest=Infinity;
+   for(const cell of cells)for(let i=1;i<cell.mesh.length;i+=8)lowest=Math.min(lowest,cell.mesh[i]);
+   fruitY=TRAY_Y-lowest;
+  }
   families=[...new Set(cells.map(c=>c.family))];
   const rng=seeded(r.seed);
   for(const c of cells){
@@ -541,7 +572,7 @@ function createScene(canvas){
    scalar("coreKind",["jam","juice","clay","foam","slime"].indexOf(recipe.fill));
    scalar("yaw",yaw);scalar("pitch",pitch);scalar("zoom",zoom);scalar("aspect",aspect);scalar("lightPass",pass);
    scalar("fruitY",fruitY);
-   scalar("shape",["peach","berry","cocoa","brick","seal"].indexOf(recipe.shape));scalar("thinWax",recipe.shell==="thin"?1:0);scalar("seed",(recipe.seed%191)/17);scalar("foam",recipe.fill==="foam"?1:0);scalar("customTint",recipe.coreColor==="auto"?0:1);
+   scalar("shape",shapeKeys.indexOf(recipe.shape));scalar("thinWax",recipe.shell==="thin"?1:0);scalar("seed",(recipe.seed%191)/17);scalar("foam",recipe.fill==="foam"?1:0);scalar("customTint",recipe.coreColor==="auto"?0:1);
    function paint(span,mat,scale=one,offset=origin,pivot=origin,tilt=origin){
     vec("localScale",scale);vec("offset",offset);vec("pivot",pivot);vec("tilt",tilt);scalar("mat",mat);
     gl.drawArrays(gl.TRIANGLES,span.start,span.count);

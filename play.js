@@ -243,10 +243,10 @@ $("nextToy").onclick=()=>choose(recipes[(recipes.indexOf(current)+1)%recipes.len
 $("openRecipe").onclick=()=>$("recipePanel").showModal();
 $("help").onclick=()=>$("helpPanel").showModal();
 const options={
- shape:Object.fromEntries(Object.entries(varieties).map(([key,v])=>[key,v.fruit])),
+ shape:{auto:"随配",...Object.fromEntries(Object.entries(varieties).map(([key,v])=>[key,v.fruit]))},
  shell:{auto:"随配",...shells},fill:{auto:"随配",...Object.fromEntries(Object.entries(materials).map(([key,v])=>[key,v.name]))}
 };
-const defaultPart={shape:"seal",shell:"auto",fill:"auto"};
+const defaultPart={shape:"auto",shell:"auto",fill:"auto"};
 for(const field of document.querySelectorAll("[data-part]")){
  const part=field.dataset.part,group=document.createElement("div");group.className="options";
  for(const [value,name] of Object.entries(options[part])){
@@ -307,9 +307,13 @@ function seedCode(r){return [r.shape,r.shell,r.fill,r.seed.toString(36),...[r.sh
 $("openSeed").onclick=()=>{$("seedInput").value=seedCode(current);$("seedMessage").textContent="";$("seedPanel").showModal();};
 $("seedForm").onsubmit=e=>{
  e.preventDefault();const code=$("seedInput").value.trim().toLowerCase();
- const m=/^(peach|berry|cocoa|brick|seal)-(thin|medium|thick)-(jam|juice|foam|clay|slime)-([a-z0-9]{1,7})(?:-(auto|[0-9a-f]{6})-(auto|[0-9a-f]{6}))?$/.exec(code);
- if(!m || parseInt(m[4],36)>0xffffffff){$("seedMessage").textContent="请输入完整的配方种子。";return;}
+ const m=/^([a-z]+)-([a-z]+)-([a-z]+)-([a-z0-9]{1,7})(?:-(auto|[0-9a-f]{6})-(auto|[0-9a-f]{6}))?$/.exec(code);
+ if(!m || !Object.hasOwn(varieties,m[1]) || !Object.hasOwn(shells,m[2]) ||
+    !(Object.hasOwn(materials,m[3]) || retiredFills.has(m[3])) || parseInt(m[4],36)>0xffffffff){
+  $("seedMessage").textContent="请输入完整的配方种子。";return;
+ }
  $("seedPanel").close();choose(remember(recipe(m[1],m[2],m[3],parseInt(m[4],36),...[m[5],m[6]].map(v=>!v||v==="auto"?"auto":"#"+v))));
+ if(retiredFills.has(m[3]))flash("已用黏性橡皮泥重建旧配方");
 };
 function init(){
  try{

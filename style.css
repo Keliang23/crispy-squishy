@@ -12,6 +12,10 @@ body[data-page="site"] input{-webkit-user-select:text;user-select:text;-webkit-t
 .seal{background:radial-gradient(at 32% 26%,#fffcf4,#eee6cc 65%,#a9bfaf)}
 .seal.rose{background:radial-gradient(at 32% 26%,#ffdac1,#eaa38f 65%,#b47570)}
 #shopPage .tool-row .swatch{width:min(100%,36px);height:auto;aspect-ratio:1}
+#shopPage .watermelon{height:27px;background:repeating-linear-gradient(82deg,#a6c974 0 5px,#4a8752 6px 8px,#99bc69 10px)}
+#shopPage .milkcandy{height:20px;border-radius:8px;background:repeating-linear-gradient(63deg,#ffeccf 0 8px,#ddb19a 9px 13px)}
+#shopPage .star{border-radius:0;clip-path:polygon(50% 0,64% 32%,99% 37%,74% 62%,80% 98%,50% 80%,20% 98%,26% 62%,1% 37%,36% 32%);background:linear-gradient(130deg,#ffe8ab,#eab34e)}
+#shopPage .flower{border-radius:0;box-shadow:none;background:radial-gradient(circle at 50% 51%,#f6d592 0 13%,transparent 15%),radial-gradient(circle at 50% 23%,#e4a4b7 0 23%,transparent 25%),radial-gradient(circle at 76% 44%,#ebaec2 0 23%,transparent 25%),radial-gradient(circle at 66% 72%,#dfa1b6 0 23%,transparent 25%),radial-gradient(circle at 34% 72%,#ecaec0 0 23%,transparent 25%),radial-gradient(circle at 24% 44%,#e5a3b4 0 23%,transparent 25%)}
 .swatch{width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px #44362929}.peach{background:radial-gradient(at 32% 26%,#ffddb3,#ec997e 63%,#99545b)}.berry{background:radial-gradient(at 32% 26%,#fd8c75,#c44349 63%,#813c44)}.cocoa{background:radial-gradient(at 32% 26%,#c49b7b,#8b5c48 63%,#593d36)}
 #seedMessage{font-size:13px;color:var(--muted)}#loading{max-width:80%;text-align:center}.tool-copy{display:block}.tool-copy small{color:var(--muted);font-size:13px}.tool-copy strong{display:block;font:650 20px var(--serif)}
 @media (max-height:550px){#shopPage .tool-row{padding:10px 0}#recipeForm{margin-top:8px}}

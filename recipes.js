@@ -5,11 +5,15 @@ const varieties = {
 };
 varieties.brick={fruit:"软心砖",jam:"莓紫稠蜡",juice:"葡萄熔蜡"};
 varieties.seal={fruit:"奶团",jam:"奶油稠蜡",juice:"奶油熔蜡"};
+varieties.watermelon={fruit:"小西瓜",shellTint:"#a3c96c",coreTint:"#ef797a"};
+varieties.milkcandy={fruit:"卷纹奶糖",shellTint:"#ffebc8",coreTint:"#f0c998"};
+varieties.star={fruit:"星星糖",shellTint:"#f6cb6e",coreTint:"#f4b5a1"};
+varieties.flower={fruit:"梅花糕",shellTint:"#e6a6b8",coreTint:"#f7d799"};
+const shapeKeys=Object.keys(varieties);
 const shells = {thin:"薄脆壳",medium:"蜡脆壳",thick:"厚脆壳"};
 const limits = {thin:.18,medium:.29,thick:.40};
+const retiredFills=new Set(["jam","juice"]);
 const materials = {
-  jam:   {name:"浓稠蜡心", suffix:"爆浆", liquid:true},
-  juice: {name:"柔流蜡心", suffix:"流心", liquid:true},
   clay:  {name:"黏性橡皮泥", suffix:"泥芯"},
   foam:  {name:"慢回弹绵芯", suffix:"软芯"},
   slime: {name:"拉伸黏芯", suffix:"拉丝"}
@@ -21,6 +25,7 @@ const pigments=[
 ];
 const waxColors={peach:"#ffc988",berry:"#ea4368",cocoa:"#e9ae43",brick:"#bc76c1",seal:"#ffdcc1"};
 function recipe(shape,shell,fill,seed,shellColor="auto",coreColor="auto"){
+  if(retiredFills.has(fill))fill="clay";
   const v=varieties[shape],m=materials[fill];
   let title=v.fruit+m.suffix;
   if(shape==="seal" && fill==="clay" && shellColor==="auto" && coreColor==="auto"){
@@ -29,7 +34,12 @@ function recipe(shape,shell,fill,seed,shellColor="auto",coreColor="auto"){
   }
   return {shape,shell,fill,seed,shellColor,coreColor,title,filling:v[fill]||m.name};
 }
-const samples=[recipe("seal","thin","clay",493),recipe("seal","thick","clay",500),recipe("peach","thin","jam",4281),recipe("brick","thin","slime",2954),recipe("cocoa","thick","foam",3160),recipe("cocoa","thin","juice",parseInt("3az",36),"#76c8ac")];
+const samples=[
+  recipe("seal","thin","clay",493),recipe("watermelon","thin","clay",6108),
+  recipe("milkcandy","medium","slime",9031),recipe("star","thin","foam",7305),
+  recipe("flower","medium","clay",5274),recipe("seal","thick","clay",500),
+  recipe("peach","thin","clay",4281),recipe("brick","thin","slime",2954),recipe("cocoa","thick","foam",3160)
+];
 function seeded(seed) {
   return () => {
     seed = (Math.imul(seed,1664525)+1013904223) >>> 0;
