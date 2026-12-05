@@ -614,21 +614,21 @@ function createScene(canvas){
  return {load,resize,render,point,hit,trayPoint,
  get cells(){return cells;},get filling(){return filling;},
  get body(){return body;},
- stretch(cell,dx,dy,cursor,travel){
+ stretch(cell,dx,dy,cursor,travel,motion){
   const clay=body.kind==="clay",reach=Math.hypot(dx,dy);
   let dest=cursor && (!clay || reach>.22)?hit(cursor,false,cell):null;
   let delta=rotateAroundY([clamp(dx,-1.4,1.4),clamp(dy,-1.4,1.4)*Math.cos(pitch),(clay?0:.10)-dy*Math.sin(pitch)],-yaw);
   if(dest && clay){
    const gripStart=body.grip?.start||cell.shift;
-   const hand=plus(plus(cell.center,gripStart),body.pullOffset(delta));
+   const hand=plus(plus(plus(cell.center,gripStart),body.pullOffset(delta)),body.grip?.slip||[0,0,0]);
    if(Math.hypot(...minus(body.position(dest),hand))>.26)dest=null;
   }else if(dest)delta=minus(body.position(dest),cell.center);
   const mix=travel && filling.knead(cell,dest?.center||plus(cell.center,delta),travel,cells);
-  body.drag(cell,delta,dest);return mix;
+  body.drag(cell,delta,dest,motion);return mix;
  },
- spread(a,b,da,db){
+ spread(a,b,da,db,motionA,motionB){
   const toBody=([x,y])=>rotateAroundY([x,y*Math.cos(pitch),-y*Math.sin(pitch)],-yaw);
-  body.spread(a,b,toBody(da),toBody(db));
+  body.spread(a,b,toBody(da),toBody(db),motionA,motionB);
  },
  pinchFold(a,b,gap,travel){
   if(!body.tacky || !a || !b || a===b || Math.min(a.damage,b.damage)<.50)return false;

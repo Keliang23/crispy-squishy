@@ -37,11 +37,11 @@ class SquishyBody {
     return v;
   }
   position(c){return plus(c.center,this.sample(c.center));}
-  compress(contacts,load){
+  compress(contacts,load,motion=0){
     if(this.kind!=="clay" || !contacts.length || load<=0)return;
     const [a,b]=contacts,pair=b && a!==b;
     const exposure=pair?(a.damage+b.damage)/2:a.damage;
-    const work=load*clamp((exposure-.22)/.65);
+    const work=load*clamp((exposure-.22)/.65)*(1+.22*motion);
     if(!work)return;
     const center=pair?mix3(a.center,b.center,.5):a.center;
     const axis=pair?unit(minus(b.center,a.center)):a.dir;
@@ -66,21 +66,38 @@ class SquishyBody {
     const distance=this.kind==="clay"?Math.min(.95,length*(.23+.49*length/(length+.39))):Math.min(1.35,length);
     return times(move,distance/length);
   }
-  drag(c,delta,dest){
+  moveGrip(grip,move,motion){
+    grip.delta=plus(grip.start,this.pullOffset(move));
+    if(this.kind!=="clay" || motion===undefined)return;
+    const stroke=minus(move,grip.previous||[0,0,0]);
+    grip.previous=move;
+    const exposure=clamp((grip.c.damage-.25)/.65);
+    // Accumulate only new travel. Pausing the finger must not undo its last stroke.
+    const slip=plus(grip.slip||[0,0,0],times(stroke,.14*motion*exposure));
+    grip.slip=times(slip,Math.min(1,.10/(Math.hypot(...slip)||1)));
+    grip.delta=plus(grip.delta,grip.slip);
+    if(!exposure || !Math.hypot(...stroke))return;
+    for(const c of this.cells){
+      const offset=minus(c.center,grip.c.center),r2=dot(offset,offset);
+      if(r2>.8)continue;
+      const yieldAmount=exposure*(.34+.095*motion)*Math.exp(-r2/.17);
+      const mold=plus(c.mold,times(stroke,yieldAmount));
+      c.mold=times(mold,Math.min(1,.47/(Math.hypot(...mold)||1)));
+    }
+  }
+  drag(c,delta,dest,motion){
     if(!this.grip || this.grip.c!==c)this.grip={c,start:c.shift.slice()};
-    const g=this.grip;g.delta=plus(g.start,this.pullOffset(delta));g.dest=dest;
+    const g=this.grip;this.moveGrip(g,delta,motion);g.dest=dest;
     if(Math.hypot(...delta)>.32 && !dest)this.bonds=this.bonds.filter(b=>
       Math.min(Math.hypot(...minus(b.a.center,c.center)),Math.hypot(...minus(b.b.center,c.center)))>.36);
   }
-  spread(a,b,da,db){
+  spread(a,b,da,db,motionA,motionB){
     if(a===b || !a || !b)return;
     if(!this.spreadGrips.length){
       this.spreadGrips=[a,b].map(c=>({c,start:c.shift.slice()}));
     }
-    for(const [i,move] of [da,db].entries()){
-      const grip=this.spreadGrips[i];
-      grip.delta=plus(grip.start,this.pullOffset(move));
-    }
+    this.moveGrip(this.spreadGrips[0],da,motionA);
+    this.moveGrip(this.spreadGrips[1],db,motionB);
     if(Math.hypot(...minus(da,db))>.38){
       this.bonds=this.bonds.filter(bond=>![a,b].some(c=>
         Math.min(Math.hypot(...minus(bond.a.center,c.center)),Math.hypot(...minus(bond.b.center,c.center)))<.36));
@@ -165,12 +182,6 @@ class SquishyBody {
     }
     for(const {c:anchor,delta} of this.grip?.delta?[this.grip]:this.spreadGrips){
       attract(anchor,delta,590,.13+.12*clamp(Math.hypot(...delta)));
-      if(this.kind!=="clay")continue;
-      for(const c of cells){
-        const offset=minus(c.center,anchor.center);
-        const work=dt*c.damage*Math.exp(-dot(offset,offset)/.19);
-        for(let j=0;j<3;j++)c.crease[j]+=(clamp(delta[j]*.46,-.31,.31)-c.crease[j])*work*3;
-      }
     }
     let moving=false;
     for(let i=0;i<cells.length;i++){

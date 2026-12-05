@@ -66,16 +66,11 @@ function begin(mode,cells){
  gesture=mode;touched=[...new Set(cells.filter(Boolean))];lastContacts=touched;holdStart=performance.now();target=peak=clayPeak=0;
  nextWet=0;lastForceTime=holdStart;requestDraw();
 }
-function applyForce(time){
- if(current.fill==="clay" && touched.length){
-  const load=Math.max(0,target-.09);
-  if(load>clayPeak){
-   scene.body.compress(touched,load-clayPeak);clayPeak=load;
-  }
- }
+function applyForce(time,motion=0){
  if(target<=peak || !touched.length)return;
  const threshold=limits[current.shell],delta=Math.max(0,target-Math.max(threshold,peak));peak=target;
- if(delta===0)return;
+ const load=Math.max(0,target-.09),clayLoad=Math.max(0,load-clayPeak);clayPeak=load;
+ if(delta===0){scene.body.compress(touched,clayLoad,motion);return;}
  let scored=false,flowed=false,hairlines=0,breaks=0,loose=0;
  for(const c of scene.cells){
   let influence=0,nearestFinger=null;
@@ -98,6 +93,7 @@ function applyForce(time){
   if(old<.50 && c.damage>=.50)breaks++;
   if(old<.94 && c.damage>=.94)loose++;
  }
+ scene.body.compress(touched,clayLoad,motion);
  const outlets=touched.filter(c=>c.damage>=.31);
  const weight=c=>Math.exp(9*(c.damage-.7*c.toughness-.20*c.center[1]+.42*c.wet));
  const totalWeight=outlets.reduce((sum,c)=>sum+weight(c),0);
@@ -115,6 +111,14 @@ function applyForce(time){
  if(scored)save();hud();
 }
 function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function measureMotion(pointer,time,travel){
+ // Travel is in scene units so the same stroke works on a phone and a desktop.
+ const dt=Math.max(.004,(time-pointer.moveTime)/1000);
+ pointer.moveTime=time;
+ const speed=Math.min(8,travel/dt);
+ pointer.speed+=(speed-pointer.speed)*(1-Math.exp(-dt/.035));
+ return clamp((pointer.speed-.55)/3.2);
+}
 function startTouch(p,poke){
  p.startX=p.x;p.startY=p.y;p.travel=0;
  begin(p.cell?"rub":"orbit",[p.cell]);
@@ -130,7 +134,7 @@ canvas.onpointerdown=e=>{
  const wet=!orbit && !contacts.size && scene.filling.fluid && !scene.hit(pos,false) && scene.trayPoint(pos,true);
  if(gesture==="stir" && contacts.size)return;
  e.preventDefault();if(!orbit)armSound();canvas.setPointerCapture(e.pointerId);
- const p={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,cell,canPull:scene.body.tacky && cell?.damage>.38};
+ const p={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,cell,canPull:scene.body.tacky && cell?.damage>.38,speed:0,moveTime:e.timeStamp,motion:0};
  contacts.set(e.pointerId,p);
  if(wet){p.tray=wet;begin("stir",[]);canvas.dataset.cursor="stir";return;}
  if(mouse){
@@ -145,6 +149,7 @@ canvas.onpointerdown=e=>{
   const [a,b]=contacts.values();startGap=closestGap=distance(a,b);pullingApart=false;angle=Math.atan2(a.y-b.y,b.x-a.x);
   for(const finger of [a,b]){
    finger.origin=scene.point(finger.x,finger.y);finger.cell=scene.hit(finger.origin);
+   finger.moveTime=e.timeStamp;finger.speed=finger.motion=0;
   }
   scene.releasePull();begin("pinch",[a.cell,b.cell]);
  }
@@ -152,6 +157,9 @@ canvas.onpointerdown=e=>{
 canvas.onpointermove=e=>{
  const p=contacts.get(e.pointerId);if(!p)return;
  const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+ const here=scene.point(p.x,p.y),prev=scene.point(p.x-dx,p.y-dy);
+ const travel=Math.hypot(here[0]-prev[0],here[1]-prev[1]);
+ p.motion=measureMotion(p,e.timeStamp,travel);
  if(gesture==="stir"){
   const dst=scene.trayPoint(scene.point(p.x,p.y));
   if(scene.filling.surface.stir(p.tray,dst))rubSound(0);
@@ -176,13 +184,12 @@ canvas.onpointermove=e=>{
    pullingApart=true;widestPull=gap;
   }
   target=pullingApart?0:clamp((startGap-gap)/Math.max(24,startGap*.51));
-  applyForce(performance.now());
+  applyForce(performance.now(),p.motion);
   if(pullingApart){
-   scene.spread(a.cell,b.cell,[pa[0]-a.origin[0],pa[1]-a.origin[1]],[pb[0]-b.origin[0],pb[1]-b.origin[1]]);
+   scene.spread(a.cell,b.cell,[pa[0]-a.origin[0],pa[1]-a.origin[1]],[pb[0]-b.origin[0],pb[1]-b.origin[1]],a.motion,b.motion);
    requestDraw();return;
   }
   if(scene.body.spreadGrips.length)scene.releasePull();
-  const travel=Math.hypot(dx,dy)*2.92/canvas.clientHeight;
   const fold=scene.pinchFold(a.cell,b.cell,Math.hypot(pa[0]-pb[0],pa[1]-pb[1]),travel);
   if(fold?.mix)rubSound(fold.mix.chips,travel,fold.mix.embedded);
   if(fold?.stuck){flash("夹心黏住了");coreSound();}
@@ -191,7 +198,7 @@ canvas.onpointermove=e=>{
    if(p.canPull || (scene.body.tacky && p.cell?.damage>.50)){gesture="stretch";coreSound();}
    else{
     target=Math.max(target,clamp(limits[current.shell]+.13+Math.hypot(p.x-p.startX,p.y-p.startY)/115));
-    applyForce(performance.now());
+    applyForce(performance.now(),p.motion);
    }
   }
   if(gesture==="rub"){
@@ -202,8 +209,8 @@ canvas.onpointermove=e=>{
    }else if(p.travel>=5){
     const cell=scene.hit(scene.point(p.x,p.y),false);
     if(cell){
-     p.cell=cell;touched=lastContacts=[cell];peak=limits[current.shell];
-     target=peak+Math.min(.18,p.travel/85);applyForce(performance.now());
+     p.cell=cell;touched=lastContacts=[cell];peak=limits[current.shell];clayPeak=Math.max(0,peak-.09);
+     target=peak+Math.min(.18,p.travel/85);applyForce(performance.now(),p.motion);
      if(cell.damage>=.94)rubSound(.1,p.travel*2.92/canvas.clientHeight);
      p.startX=p.x;p.startY=p.y;
     }
@@ -211,10 +218,9 @@ canvas.onpointermove=e=>{
    }
   }
   if(gesture==="stretch"){
-   const start=scene.point(p.startX,p.startY),here=scene.point(p.x,p.y);
-   const prev=scene.point(p.x-dx,p.y-dy);
-   target=0;const mix=scene.stretch(p.cell,here[0]-start[0],here[1]-start[1],here,Math.hypot(here[0]-prev[0],here[1]-prev[1]));
-   if(mix)rubSound(mix.chips,Math.hypot(here[0]-prev[0],here[1]-prev[1]),mix.embedded);
+   const start=scene.point(p.startX,p.startY);
+   target=0;const mix=scene.stretch(p.cell,here[0]-start[0],here[1]-start[1],here,travel,p.motion);
+   if(mix)rubSound(mix.chips,travel,mix.embedded);
   }
   if(gesture==="orbit")scene.turn(dx*.009,dy*.005);
  }
