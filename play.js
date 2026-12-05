@@ -3,19 +3,48 @@ let current=samples[0],scene=null,recipes=[...samples],page="site",gesture="idle
 let holdStart=0,startGap=0,angle=0,target=0,pressure=0,peak=0,nextWet=0,frame=0;
 let touched=[],lastContacts=[],hintTimer,lastForceTime=0;
 let closestGap=0,widestPull=0,pullingApart=false,clayPeak=0;
-const progress={xp:0,flows:0,made:0,shapes:0,joins:0,playMs:0};
+const progress={xp:0,flows:0,made:0,shapes:0,joins:0,playMs:0,splits:0,prisms:0,bestFold:0,bestCrack:0};
+for(const a of achievementBook)if(/^(shape_|fill_|shell_)/.test(a.stat))progress[a.stat]=0;
+const seenToys=new Set(),earnedIds=new Set();
+let pendingAwards=[],activeAward=null,toastTimer=0,countedCurrent=false;
+let toyFolds=0,strokeCracks=0;
 try{
  const saved=JSON.parse(localStorage.getItem("crispy-squishy-progress")||"{}");
  for(const k of Object.keys(progress))if(Number.isSafeInteger(saved[k]) && saved[k]>=0)progress[k]=saved[k];
+ if(Array.isArray(saved.seenToys))for(const code of saved.seenToys)if(typeof code==="string")seenToys.add(code);
+ if(Array.isArray(saved.pendingAwards))pendingAwards=[...new Set(saved.pendingAwards.filter(id=>awardById.has(id)))];
 }catch{}
-function save(){try{localStorage.setItem("crispy-squishy-progress",JSON.stringify(progress));}catch{}}
-let lastAction=null,lastTimeSave=0;
+for(const a of achievementBook)if(awardValue(a)>=a.goal)earnedIds.add(a.id);
+function persist(){
+ try{localStorage.setItem("crispy-squishy-progress",JSON.stringify({...progress,seenToys:[...seenToys],pendingAwards}));}catch{}
+}
+function save(){
+ for(const a of achievementBook){
+  if(!earnedIds.has(a.id) && awardValue(a)>=a.goal){earnedIds.add(a.id);pendingAwards.push(a.id);}
+ }
+ persist();showNextAward();
+}
+function showNextAward(){
+ if(activeAward || !pendingAwards.length || document.hidden)return;
+ activeAward=awardById.get(pendingAwards.shift());persist();
+ $("awardToastName").textContent=awardText(activeAward,"title");
+ $("awardToastInfo").textContent=awardText(activeAward,"description");
+ $("awardToast").hidden=false;toastTimer=setTimeout(closeAwardToast,3000);
+}
+function closeAwardToast(){
+ clearTimeout(toastTimer);activeAward=null;$("awardToast").hidden=true;showNextAward();
+}
+$("dismissAward").onclick=closeAwardToast;
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)showNextAward();});
+let lastAction=null,lastTimeSave=0,lastSavedPlayMs=progress.playMs;
 function countPlay(now){
  if(document.hidden || page!=="site")return;
  // Count intervals between actual inputs. A tab left open earns no idle time.
  if(lastAction!==null && now>=lastAction && now-lastAction<8000)progress.playMs+=Math.floor(now)-Math.floor(lastAction);
  lastAction=now;
- if(now-lastTimeSave>10000){save();lastTimeSave=now;}
+ if(Math.floor(progress.playMs/60000)!==Math.floor(lastSavedPlayMs/60000) || now-lastTimeSave>10000){
+  save();lastTimeSave=now;lastSavedPlayMs=progress.playMs;
+ }
 }
 function finishPlay(){if(lastAction!==null){lastAction=null;save();}}
 window.addEventListener("pagehide",finishPlay);
@@ -28,23 +57,27 @@ function hud(){
 function localizedStatus(node,key){node.dataset.message=key;node.textContent=tr(key);}
 function flash(text){clearTimeout(hintTimer);localizedStatus($("advance"),text);$("advance").hidden=false;hintTimer=setTimeout(()=>$("advance").hidden=true,1050);}
 function awards(){
- const rows=[["初次破壳","捏裂一块脆壳",progress.xp,1],["夹心冒头","挤出一次夹心",progress.flows,1],["配方师","生成三份配方",progress.made,3]];
- const add=(description,value,tiers)=>{for(const [name,goal] of tiers)rows.push([name,description,value,goal]);};
- add("累计捏出 {n} 道新裂纹",progress.xp,[["百裂纹",100],["裂纹收藏家",5000],["十万声脆响",100000]]);
- add("亲手捏过 {n} 种造型",shapeKeys.filter((_,i)=>progress.shapes&(1<<i)).length,[["指尖图鉴",12]]);
- add("在工坊累计制作 {n} 份配方",progress.made,[["小小调配台",50],["千份手作",1000]]);
- add("让两处破口黏合 {n} 次",progress.joins,[["合在一起",1],["黏合高手",500]]);
- add("累计动手玩 {n} 小时",progress.playMs/3600000,[["不知不觉一小时",1],["指尖老友",25],["百小时的陪伴",100]]);
- $("earned").textContent=rows.filter(([, ,n,max])=>n>=max).length+" / "+rows.length;
- const fmt=new Intl.NumberFormat(language,{maximumFractionDigits:2});
- $("achievements").replaceChildren(...rows.map(([name,info,n,max])=>{
-  const li=document.createElement("li");li.className="achievement"+(n>=max?" complete":"");
-  const medal=document.createElement("span");medal.className="medal";
-  const copy=document.createElement("div");copy.className="description";
-  const title=document.createElement("b"),desc=document.createElement("small"),tally=document.createElement("span");
-  title.textContent=tr(name);desc.textContent=tr(info,{n:fmt.format(max)});tally.className="tally";
-  tally.textContent=fmt.format(Math.floor(Math.min(n,max)*100)/100)+" / "+fmt.format(max);copy.append(title,desc);li.append(medal,copy,tally);return li;
- }));
+ const root=$("achievements"),wasOpen=new Set(Array.from(root.querySelectorAll("details[open]"),el=>el.dataset.group));
+ const groups=new Map(),fmt=new Intl.NumberFormat(language,{maximumFractionDigits:2});
+ $("earned").textContent=earnedIds.size+" / "+achievementBook.length;
+ for(const a of achievementBook){if(!groups.has(a.group))groups.set(a.group,[]);groups.get(a.group).push(a);}
+ const entries=[];
+ for(const [group,items] of groups){
+  const entry=document.createElement("li"),section=document.createElement("details"),summary=document.createElement("summary");
+  section.dataset.group=group;section.open=root.childElementCount?wasOpen.has(group):entries.length===0;
+  summary.textContent=tr(group)+" · "+items.filter(a=>earnedIds.has(a.id)).length+" / "+items.length;
+  section.append(summary);
+  for(const a of items){
+   const row=document.createElement("div"),copy=document.createElement("div"),medal=document.createElement("span");
+   row.className="achievement"+(earnedIds.has(a.id)?" complete":"");copy.className="description";medal.className="medal";
+   const title=document.createElement("b"),info=document.createElement("small"),tally=document.createElement("span");
+   title.textContent=awardText(a,"title");info.textContent=awardText(a,"description");tally.className="tally";
+   tally.textContent=fmt.format(Math.floor(Math.min(awardValue(a),a.goal)*100)/100)+" / "+fmt.format(a.goal);
+   copy.append(title,info);row.append(medal,copy,tally);section.append(row);
+  }
+  entry.append(section);entries.push(entry);
+ }
+ root.replaceChildren(...entries);
 }
 function shelf(){
  $("cards").replaceChildren(...recipes.map(r=>{
@@ -71,6 +104,7 @@ function navigate(dest){
 }
 function choose(r){
  clearTimeout(hintTimer);$("advance").hidden=true;
+ countedCurrent=seenToys.has(seedCode(r));toyFolds=0;
  current=r;scene?.load(r);pressure=target=peak=0;lastContacts=[];$("sceneName").textContent=toyName(r);hud();navigate("site");
 }
 function requestDraw(){if(scene && !frame && page==="site")frame=requestAnimationFrame(draw);}
@@ -84,6 +118,7 @@ function draw(t){
  if(falling || pressure!==target || scene.body.spreadGrips.length || ((gesture==="key"||gesture==="mouse") && target<1))requestDraw();
 }
 function begin(mode,cells){
+ strokeCracks=0;
  gesture=mode;touched=[...new Set(cells.filter(Boolean))];lastContacts=touched;holdStart=performance.now();target=peak=clayPeak=0;
  nextWet=0;lastForceTime=holdStart;requestDraw();
 }
@@ -127,6 +162,14 @@ function applyForce(time,motion=0){
   if(old<.94 && c.damage>=.94)loose++;
  }
  pressClay(clayLoad,motion);
+ strokeCracks+=hairlines;progress.bestCrack=Math.max(progress.bestCrack,strokeCracks);
+ if(breaks){progress.splits+=breaks;scored=true;}
+ if(hairlines && !countedCurrent){
+  seenToys.add(seedCode(current));countedCurrent=true;
+  for(const key of ["shell_"+current.shell,"fill_"+current.fill,"shape_"+current.shape]){
+   if(Object.hasOwn(progress,key))progress[key]++;
+  }
+ }
  const outlets=touched.filter(c=>c.damage>=.31);
  const weight=c=>Math.exp(9*(c.damage-.7*c.toughness-.20*c.center[1]+.42*c.wet));
  const totalWeight=outlets.reduce((sum,c)=>sum+weight(c),0);
@@ -272,7 +315,7 @@ canvas.onpointermove=e=>{
  }
  requestDraw();
 };
-function joinedCore(){progress.joins++;save();flash("夹心黏住了");coreSound();}
+function joinedCore(){progress.joins++;progress.bestFold=Math.max(progress.bestFold,++toyFolds);save();flash("夹心黏住了");coreSound();}
 function release(e){
  if(!contacts.has(e.pointerId))return;
  if(e.type==="pointerup")countPlay(performance.now());
@@ -321,7 +364,7 @@ for(const button of workshopViews)button.onclick=()=>{
 };
 $("help").onclick=()=>$("helpPanel").showModal();
 const options={
- shape:{auto:"随配",...Object.fromEntries(Object.entries(varieties).map(([key,v])=>[key,v.fruit]))},
+ shape:{auto:"随配",...Object.fromEntries(customShapes.map(key=>[key,varieties[key].fruit]))},
  shell:{auto:"随配",...shells},fill:{auto:"随配",...Object.fromEntries(Object.entries(materials).map(([key,v])=>[key,v.name]))}
 };
 const defaultPart={shape:"auto",shell:"auto",fill:"clay"};
@@ -370,12 +413,21 @@ function generateToy({shape,shell,fill},shellColor,coreColor){
   key && key!=="auto" && Object.hasOwn(options[part],key)?key:randomPart(part));
  return recipe(...parts,crypto.getRandomValues(new Uint32Array(1))[0],shellColor,coreColor);
 }
-$("nextToy").onclick=()=>choose(generateToy({},randomColor(),randomColor()));
+function nextRandomToy(){
+ if(seenToys.size>=100 && Math.random()<.05){
+  progress.prisms++;save();
+  return recipe("prism","thin","clay",crypto.getRandomValues(new Uint32Array(1))[0]);
+ }
+ const pool=shapeKeys.filter(key=>key!=="prism"),shape=pool[Math.floor(Math.random()*pool.length)];
+ return recipe(shape,randomPart("shell"),randomPart("fill"),crypto.getRandomValues(new Uint32Array(1))[0],randomColor(),randomColor());
+}
+$("nextToy").onclick=()=>choose(nextRandomToy());
 $("random").onclick=()=>{
  for(const part of Object.keys(options))$("recipeForm").elements.namedItem(part).value=randomPart(part);
  for(const control of Object.values(colorControls))control.set(randomColor());
 };
 function remember(r){
+ if(r.shape==="prism")return r;
  const item=recipes.find(v=>v.seed===r.seed && v.shape===r.shape && v.shell===r.shell && v.fill===r.fill && v.shellColor===r.shellColor && v.coreColor===r.coreColor);
  if(item)return item;
  recipes=[...samples,r,...recipes.slice(samples.length).slice(0,3)];return r;
@@ -390,7 +442,7 @@ $("openSeed").onclick=()=>{$("seedInput").value=seedCode(current);localizedStatu
 $("seedForm").onsubmit=e=>{
  e.preventDefault();const code=$("seedInput").value.trim().toLowerCase();
  const m=/^([a-z]+)-([a-z]+)-([a-z]+)-([a-z0-9]{1,7})(?:-(auto|[0-9a-f]{6})-(auto|[0-9a-f]{6}))?$/.exec(code);
- if(!m || !Object.hasOwn(varieties,m[1]) || !Object.hasOwn(shells,m[2]) ||
+ if(!m || !Object.hasOwn(varieties,m[1]) || (m[1]==="prism" && (seenToys.size<100 || !progress.prisms)) || !Object.hasOwn(shells,m[2]) ||
     !(Object.hasOwn(materials,m[3]) || retiredFills.has(m[3])) || parseInt(m[4],36)>0xffffffff){
   localizedStatus($("seedMessage"),"请输入完整的配方种子。");return;
  }
@@ -427,6 +479,9 @@ function applyLanguage(){
   button.setAttribute("aria-pressed",String(selected));if(selected)$("currentLanguage").textContent=button.textContent;
  }
  for(const control of Object.values(colorControls))control.set(control.value);
+ if(activeAward){
+  $("awardToastName").textContent=awardText(activeAward,"title");$("awardToastInfo").textContent=awardText(activeAward,"description");
+ }
  for(const node of document.querySelectorAll("[data-message]"))node.textContent=tr(node.dataset.message);
  $("sceneName").textContent=toyName(current);updateSoundLabel();hud();
  if(page==="award")awards();if(page==="shop")shelf();
@@ -437,4 +492,4 @@ for(const button of document.querySelectorAll("[data-language]"))button.onclick=
  try{localStorage.setItem("yard-language",language);}catch{}
  applyLanguage();$("languagePanel").close();
 };
-applyLanguage();requestAnimationFrame(init);
+applyLanguage();showNextAward();requestAnimationFrame(init);

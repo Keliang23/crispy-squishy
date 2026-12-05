@@ -38,6 +38,17 @@ body[data-page="site"] input{-webkit-user-select:text;user-select:text;-webkit-t
 .pigments .custom-tint{min-width:26px;height:26px;margin:0 5px;overflow:hidden;background:conic-gradient(#f1b7a7,#e7d589,#a3ceba,#abbddd,#d8acd4,#f1b7a7)}
 .custom-tint input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 #siteFooter button{white-space:nowrap}
+#achievements details>summary{cursor:pointer;font:600 17px var(--serif);padding:12px 2px;border-bottom:1px solid var(--rule)}
+#awardToast{position:fixed;top:calc(var(--top) + var(--head-height));left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:flex-start;gap:12px;max-width:calc(100vw - 32px);width:max-content;background:#33303e;color:#fff9ec;border:1px solid #ae9466;border-radius:12px;box-shadow:0 4px 18px #28232b30;padding:11px 12px 11px 16px;pointer-events:none}
+#awardToast small,#awardToast b,#awardToast span{display:block}
+#awardToast small{font-size:12px;color:#f0cb88}
+#awardToast b{font:650 18px var(--serif);margin:2px 0}
+#awardToast span{font-size:13px}
+#dismissAward{pointer-events:auto;color:inherit;font:20px/1 var(--sans);min-width:30px;min-height:30px}
+#shopPage .onigiri{border-radius:48% 48% 20% 20%;background:linear-gradient(0deg,#435646 29%,#faf0d3 30%)}
+#shopPage .macaron{aspect-ratio:1.4;background:linear-gradient(#e699aa 43%,#ffebbf 45% 57%,#d98e9e 59%)}
+#shopPage .dumpling{aspect-ratio:1.45;border-radius:60% 45% 35% 35%;background:repeating-linear-gradient(68deg,#f6d6b8 0 4px,#fff0d9 6px 9px)}
+#shopPage .waffle{border-radius:20%;background-color:#d39b56;background-image:repeating-linear-gradient(0deg,transparent 0 6px,#efc480 7px 9px),repeating-linear-gradient(90deg,transparent 0 6px,#efc480 7px 9px)}
 @media(max-width:480px){
  html:not(:lang(zh)) #mast h1{font-size:clamp(23px,7.2vw,37px)}
  #siteFooter button{padding-inline:7px;gap:3px}

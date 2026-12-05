@@ -161,6 +161,7 @@ void main(){
     base=mix(base,base*vec3(.77,.83,.59),smoothstep(.90,1.13,abs(p.x)));
     relief=-.0018*pores;rough=.53;
    }else if(shape<12.5){
+    p.x=.08+(p.x-.27)/(p.x<.27?1.07:.82);
     vec3 gold=vec3(.88,.66,.34),iron=base*.53,glass=vec3(.99,.84,.56);
     float side=smoothstep(.10,.23,abs(p.z));
     float coach=smoothstep(.05,.20,p.x);
@@ -202,13 +203,12 @@ void main(){
      float wheel=max(1.-smoothstep(.012,.022,abs(r-.092)),max(1.-smoothstep(.018,.030,r),spoke*(1.-smoothstep(.080,.091,r))));
      base=mix(base,gold,side*wheel);
     }
-    float front=1.-smoothstep(-1.18,-1.06,p.x);
-    float lamp=length((p.yz-vec2(.045,0.))*vec2(1.,.93));
-    base=mix(base,gold,front*(1.-smoothstep(.166,.18,lamp)));
-    base=mix(base,iron,front*(1.-smoothstep(.115,.148,lamp)));
-    base=mix(base,vec3(1.,.96,.82),front*(1.-smoothstep(.082,.102,lamp)));
-    float grille=abs(mod(p.z+.026,.052)-.026);
-    base=mix(base,gold,front*(1.-smoothstep(.004,.011,grille))*(1.-smoothstep(-.13,-.09,p.y)));
+    float front=1.-smoothstep(-1.16,-.99,p.x);
+    float pilot=front*(1.-smoothstep(-.12,-.033,p.y));
+    float rail=abs(abs(p.z)-(.10+.39*clamp(p.x+1.50,0.,.65)));
+    base=mix(base,vec3(.52,.54,.58),pilot*.66);
+    base=mix(base,gold,pilot*(1.-smoothstep(.012,.027,rail)));
+    base=mix(base,iron,pilot*(1.-smoothstep(.008,.017,abs(mod(p.z+.028,.056)-.028)))*.78);
     vec2 door=p.xy-vec2(.164,.055);
     float doorSeam=softbox(door,vec2(.047,.187),.004)-softbox(door,vec2(.040,.178),.004);
     base=mix(base,iron,doorSeam*side);
@@ -227,18 +227,48 @@ void main(){
       float wheelX=p.x<-.70?-.90:p.x<0.?-.51:p.x<.65?.37:.91;
       float spokes=abs(sin(6.*atan(p.y+.232,p.x-wheelX)));
       base=mix(iron,gold*.75,1.-smoothstep(.19,.46,spokes));
-     }else base=vec3(.75,.77,.79);
+     }else if(tex.y<5.5)base=vec3(.62,.63,.67);
+     else if(tex.y<6.5){
+      vec2 q=(p.zy-vec2(0.,.125))/.219;
+      float h=clamp((q.y+.86)/1.63,0.,1.);
+      float width=.67*sin(1.94*h)*smoothstep(0.,.32,h);
+      float edge=max(abs(q.x)-width,q.y-.78+.55*abs(q.x));
+      float shield=(1.-smoothstep(-.008,.012,edge))*smoothstep(-.87,-.82,q.y);
+      float facet=q.x+.25*h-.65*h*h;
+      vec3 silver=mix(vec3(.53,.53,.63),vec3(.92,.91,.88),smoothstep(-.025,.018,facet));
+      silver*=1.-.38*exp(-abs(q.x+.78*h-.20*h*h)*29.);
+      base=mix(vec3(.16,.14,.22),silver,shield);
+      float glyph=abs(mod(atan(q.y,q.x)+.105,.21)-.105);
+      base=mix(base,gold,(1.-smoothstep(.018,.048,glyph))*(1.-smoothstep(.03,.08,abs(length(q)-.91))));
+     }else base=vec3(1.,.96,.80);
     }
     coat=.45;rough=.36;
    }else if(shape<13.5){
     float speck=smoothstep(.64,.82,noise3(p*67.+seed));
     base*=1.-.24*speck;rough=.60;relief=-.0008*speck;
-   }else{
+   }else if(shape<14.5){
     float rim=smoothstep(.78,.95,length(p.xz)),azimuth=atan(p.x,p.z);
     float port=smoothstep(.55,.90,cos(12.*azimuth))*rim*(1.-smoothstep(.035,.10,abs(p.y)));
     base=mix(base,mix(base,vec3(.27,.29,.50),.61),rim);
     base=mix(base,vec3(1.,.82,.53),port);
     base=mix(base,mix(base,vec3(.69,.94,.97),.55),smoothstep(.24,.43,p.y));coat=.42;
+   }else if(shape<15.5){
+    float nori=(1.-smoothstep(.29,.32,abs(p.x)))*(1.-smoothstep(.03,.055,p.y));
+    float grain=noise3(p*59.);
+    base=mix(base*(.94+.10*grain),vec3(.12,.21,.15)*(.78+.40*grain),nori);rough=.57;
+   }else if(shape<16.5){
+    float seam=1.-smoothstep(.10,.15,abs(p.y));
+    base=mix(base*(.93+.12*micro),vec3(.99,.89,.74),seam);
+    relief=(noise3(p*52.)-.5)*.004*(1.-seam);rough=.53;
+   }else if(shape<17.5){
+    float pleat=.5+.5*cos(p.x*22.);
+    base=mix(base,mix(base,vec3(1.,.98,.90),.5),pleat*smoothstep(.15,.70,p.y));coat=.40;
+   }else if(shape<18.5){
+    float lattice=smoothstep(.38,.87,max(cos(p.x*18.),cos(p.z*18.)));
+    base*=mix(vec3(.67,.45,.28),vec3(1.,.95,.84),lattice);relief=.006*lattice;
+   }else{
+    float hue=atan(p.z,p.x)/6.28318+.58*p.y+.19*(1.-abs(dot(n,view)))+seed*.03;
+    base=.64+.30*cos(6.28318*(hue+vec3(0.,.667,.333)));coat=.62;rough=.27;
    }
   }else if(shape>3.5){
    float dip=clamp(.45-.38*p.y+.16*p.x+.14*(cloud-.5),0.,1.);
@@ -483,7 +513,7 @@ function createScene(canvas){
    if(r.coreColor==="auto" && r.fill==="clay")coreTint=rgb(r.shell==="thick"?"#ffbb9f":"#9ed5c9");
   }
   cells=shellGeometry(r);
-  if(r.shape==="express")yaw=.54;
+  if(r.shape==="express"){yaw=.79;pitch=.21;}
   const style=varieties[r.shape];
   if(style.shellTint){
    if(r.shellColor==="auto")shellTint=rgb(style.shellTint);
@@ -700,7 +730,7 @@ function createScene(canvas){
     gl.drawArrays(gl.TRIANGLES,span.start,span.count);
    }
    scalar("movable",0);paint(board,4);if(!pass)paint(floor,6);
-   scalar("movable",1);const lining={thin:.977,medium:.962,thick:.947}[recipe.shell];paint(core,1,[lining,lining,lining]);
+   scalar("movable",1);const lining={thin:.977,medium:.962,thick:.947}[recipe.shell]-(recipe.shape==="express"?.023:0);paint(core,1,[lining,lining,lining]);
    for(const c of cells){
     const family=c.family,split=family.opening;
     const d=family.damage+(c.damage-family.damage)*split,opening=d*d;

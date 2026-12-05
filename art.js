@@ -27,23 +27,47 @@ function fruitSurface(d,shape) {
     return [x*radius*.85,y*radius*.73,z*radius*.78];
   }
   if(shape==="watermelon")return [1.07*x,.79*y,.84*z];
+  if(shape==="onigiri"){
+    const r=Math.hypot(x,y),angle=Math.atan2(y,x)-Math.PI/2;
+    const edge=1+.16*Math.cos(3*angle)*r*r;
+    return [x*edge,.91*y*edge,.51*z];
+  }
+  if(shape==="macaron"){
+    const ridge=1-.13*Math.exp(-y*y/.016)+.05*Math.exp(-((Math.abs(y)-.31)**2)/.012);
+    return [x*ridge,.60*y,z*ridge];
+  }
+  if(shape==="dumpling"){
+    const pleat=.075*Math.cos(22*x)*Math.max(y,0)**2;
+    return [1.02*x,.68*y+.13*(1-x*x),z*(.66-.25*y+pleat)];
+  }
+  if(shape==="waffle"){
+    const r=(x**6+y**6+z**6)**(-1/6),px=x*r*.88,pz=z*r*.77;
+    const ridges=Math.max(Math.cos(18*px),Math.cos(18*pz));
+    return [px,y*r*.36+.045*ridges*Math.max(0,y),pz];
+  }
+  if(shape==="prism"){
+    const twist=1+.115*Math.cos(6*Math.atan2(z,x)+4*y)*(1-y*y);
+    return [x*twist*.87,y*.95,z*twist*.87];
+  }
   if(shape==="express"){
     // One continuous skin across the boiler, the coupling and the passenger car.
     const side=Math.hypot(y,z);
-    if(side<1e-7)return [1.23*x,0,0];
-    const along=1.21*x,cap=Math.sqrt(Math.max(0,1-x**10));
+    const along=1.21*x,axial=expressAxis(along);
+    if(side<1e-7)return [axial,x<0?.11:0,0];
+    const cap=Math.sqrt(Math.max(0,1-x**20));
     const up=y/side,out=z/side;
-    const cab=clamp((along+.54)/.29),coupling=Math.exp(-((along-.08)**2)/.016);
+    const cab=clamp((along+.26)/.21),coupling=Math.exp(-((along-.08)**2)/.016);
     const section=1+cab*((up**6+out**6)**(-1/6)-1);
-    const funnel=.19*Math.exp(-((along+.78)**2)/.015)*Math.max(0,up)**5;
+    const front=clamp((-along-.55)/.54),visor=front*Math.max(0,up)**5;
     const hoops=Math.max(...[-.92,-.56].map(at=>Math.exp(-((along-at)**2)/.00064)));
-    const top=.29+.14*cab-.13*coupling+funnel+.020*hoops;
+    const top=.37+.06*cab-.13*coupling+.065*visor+.020*hoops;
     const wheel=Math.max(...[-.90,-.51,.37,.91].map(at=>Math.exp(-((along-at)**2)/.019)));
     const bottom=.27+.125*wheel;
-    const prow=clamp((-along-.58)/.48)*Math.max(0,-up);
-    const width=(.31+.070*cab-.09*coupling+.13*prow+.020*hoops)*cap;
-    const pilot=.30*prow*cap;
-    return [along-pilot,up*section*cap*(up>0?top:bottom),out*section*width];
+    const prow=front*clamp((-up+.05)/.85);
+    const runners=.64+.54*Math.exp(-((Math.abs(out)-.56)**2)/.028);
+    const width=(.32+.04*cab-.09*coupling+.15*prow+.020*hoops)*cap;
+    const pilot=(.45*prow*runners+.12*visor)*cap;
+    return [axial-pilot,.11*(1-cab)*(1-Math.max(0,-up)*cap)+up*section*cap*(up>0?top:bottom+.12*prow),out*section*width];
   }
   if(shape==="duckegg"){
     const width=.71-.12*y;
@@ -236,6 +260,7 @@ function shellGeometry(r){
 }
 // Fit the fittings to the triangulated wax itself. Each small face belongs to
 // the shell fragment directly underneath it and follows that fragment as it cracks.
+function expressAxis(x){return .27+(x-.08)*(x<.08?1.07:.82);}
 function embossExpress(cells){
   const bins=new Map(),pitch=.12;
   const key=(x,y)=>Math.floor(x/pitch)+","+Math.floor(y/pitch);
@@ -255,6 +280,7 @@ function embossExpress(cells){
   }
   for(const side of [-1,1]){
     function surface(x,y,lift){
+      x=expressAxis(x);
       let front=-Infinity,owner=null;
       for(const {a,b,c,det,cell} of bins.get(key(x,y))||[]){
         const u=((x-a[0])*(c[1]-a[1])-(y-a[1])*(c[0]-a[0]))/det;
@@ -305,6 +331,41 @@ function embossExpress(cells){
         last=ring;
       }
     }
+  }
+  // The prow projects in front of the boiler. Give the medallion a planar face
+  // and each plow runner a separate tip so their silhouette reads end-on as well.
+  function plate(a,b,c,finish,outward){
+    const mid=times(plus(plus(a,b),c),1/3);
+    let best=Infinity,owner=cells[0];
+    for(const cell of cells){
+      const d=minus(cell.center,mid),dist=dot(d,d);if(dist<best){best=dist;owner=cell;}
+    }
+    let n=unit(cross(minus(b,a),minus(c,a)));if(dot(n,outward)<0)n=times(n,-1);
+    for(const v of [a,b,c])vertex(owner.mesh,v,n,[0,finish]);
+  }
+  function frontDisc(cy,radius,profile){
+    let last=[];
+    for(const [scale,x,finish] of profile){
+      const ring=Array.from({length:36},(_,i)=>[x,cy+radius*scale*Math.cos(i*TAU/36),radius*scale*Math.sin(i*TAU/36)]);
+      if(last.length)for(let i=0;i<36;i++){
+        const j=(i+1)%36,normal=[-.65,Math.cos(i*TAU/36),Math.sin(i*TAU/36)];
+        plate(last[i],last[j],ring[i],finish,normal);
+        if(scale)plate(last[j],ring[j],ring[i],finish,normal);
+      }
+      last=ring;
+    }
+  }
+  frontDisc(.125,.257,[[1,-1.045,2],[1,-1.119,2],[.94,-1.143,3],[.87,-1.146,2],[.85,-1.151,3],[0,-1.153,6]]);
+  frontDisc(.412,.063,[[1,-1.01,2],[1,-1.119,2],[.78,-1.132,3],[0,-1.135,7]]);
+  for(const side of [-1,1]){
+    const root=[-.61,-.095,side*.30],shoulder=[-.89,-.007,side*.32];
+    const ridge=[-1.12,-.15,side*.35],tip=[-1.48,-.305,side*.31];
+    const foot=[-.78,-.32,side*.385],toe=[-1.46,-.322,side*.37],inner=[-1.39,-.30,side*.17];
+    const n=[0,.6,side];plate(root,shoulder,ridge,5,n);plate(root,ridge,foot,5,n);
+    plate(ridge,tip,foot,5,n);plate(tip,toe,foot,3,n);plate(shoulder,inner,ridge,2,[0,1,0]);
+    plate(inner,tip,ridge,3,[0,1,0]);plate(toe,inner,tip,2,[-1,0,0]);
+    const brim=[-1.18,.477,side*.085],back=[-.81,.462,side*.15],edge=[-1.09,.394,side*.109];
+    plate(brim,back,edge,5,n);plate(brim,[-1.18,.477,0],back,2,[0,1,0]);
   }
 }
 function leafMesh(angle,length,width,drop,berry){

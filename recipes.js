@@ -12,10 +12,16 @@ varieties.flower={fruit:"梅花糕",shellTint:"#e6a6b8",coreTint:"#f7d799"};
 varieties.pudding={fruit:"焦糖布丁",shellTint:"#f5ce88",coreTint:"#ffe6aa"};
 varieties.scallop={fruit:"扇贝糖",shellTint:"#eda7a1",coreTint:"#ffe2d6"};
 varieties.lemon={fruit:"小柠檬",shellTint:"#f3d359",coreTint:"#fff0bc"};
-varieties.express={fruit:"星穹列车",shellTint:"#36445c",coreTint:"#adb9e8"};
+varieties.express={fruit:"星穹列车",shellTint:"#343248",coreTint:"#adb9e8",special:true};
 varieties.duckegg={fruit:"咸鸭蛋",shellTint:"#d4dfcb",coreTint:"#efa24b"};
-varieties.saucer={fruit:"星环飞碟",shellTint:"#9bbdd3",coreTint:"#dbb6e2"};
+varieties.saucer={fruit:"星环飞碟",shellTint:"#9bbdd3",coreTint:"#dbb6e2",special:true};
+varieties.onigiri={fruit:"海苔饭团",shellTint:"#faf0d3",coreTint:"#eea095"};
+varieties.macaron={fruit:"覆盆子马卡龙",shellTint:"#e89bab",coreTint:"#fce3be"};
+varieties.dumpling={fruit:"水晶虾饺",shellTint:"#ffe1c8",coreTint:"#f39979"};
+varieties.waffle={fruit:"蜂蜜华夫饼",shellTint:"#e0a760",coreTint:"#ffe69f"};
+varieties.prism={fruit:"极光螺旋糖",shellTint:"#ba9eff",coreTint:"#aef0dd",special:true};
 const shapeKeys=Object.keys(varieties);
+const customShapes=shapeKeys.filter(key=>!varieties[key].special);
 const shells = {thin:"薄脆壳",medium:"蜡脆壳",thick:"厚脆壳"};
 const limits = {thin:.18,medium:.29,thick:.40};
 const retiredFills=new Set(["jam","juice"]);
@@ -34,12 +40,17 @@ const featured=[
   {shape:"express",shell:"medium",fill:"clay",seed:71001,title:"星穹列车"},
   {shape:"duckegg",shell:"thin",fill:"clay",seed:71002,title:"咸鸭蛋黄"},
   {shape:"pudding",shell:"thin",fill:"foam",seed:71003,title:"布丁弹弹"},
-  {shape:"saucer",shell:"thick",fill:"slime",seed:71004,title:"星环飞碟"}
+  {shape:"saucer",shell:"thick",fill:"slime",seed:71004,title:"星环飞碟"},
+  {shape:"onigiri",shell:"thin",fill:"clay",seed:71005,title:"海苔饭团"},
+  {shape:"macaron",shell:"medium",fill:"foam",seed:71006,title:"覆盆子马卡龙"},
+  {shape:"dumpling",shell:"thin",fill:"slime",seed:71007,title:"水晶虾饺"},
+  {shape:"waffle",shell:"thick",fill:"clay",seed:71008,title:"蜂蜜华夫饼"}
 ];
 function recipe(shape,shell,fill,seed,shellColor="auto",coreColor="auto"){
   if(retiredFills.has(fill))fill="clay";
   const v=varieties[shape],m=materials[fill];
   let title=v.fruit+m.suffix;
+  if(shape==="prism")title=v.fruit;
   if(shape==="seal" && fill==="clay" && shellColor==="auto" && coreColor==="auto"){
     if(shell==="thin")title="奶霜薄蜡";
     if(shell==="thick")title="蜜桃厚蜡";

@@ -59,6 +59,41 @@ const messages=new Map(`脆皮|Crispy|脆皮|パリッと|Crispy|Crispy|Crispy
 扇贝糖|Seashell candy|扇貝糖|貝殻キャンディ|Caramelo de concha|Muschelbonbon|Bonbon coquillage
 小柠檬|Little lemon|小檸檬|ミニレモン|Limoncito|Kleine Zitrone|Petit citron
 星穹列车|Astral Express|星穹列車|星穹列車|Expreso Astral|Astralexpress|Astral Express
+海苔饭团|Seaweed rice ball|海苔飯糰|海苔おにぎり|Onigiri con alga nori|Onigiri mit Nori|Onigiri au nori
+覆盆子马卡龙|Raspberry macaron|覆盆子馬卡龍|ラズベリーマカロン|Macaron de frambuesa|Himbeer-Macaron|Macaron à la framboise
+水晶虾饺|Crystal shrimp dumpling|水晶蝦餃|海老の蒸し餃子|Dumpling de gambas|Gedämpfte Garnelentasche|Ravioli vapeur aux crevettes
+蜂蜜华夫饼|Honey waffle|蜂蜜鬆餅|はちみつワッフル|Gofre de miel|Honigwaffel|Gaufre au miel
+极光螺旋糖|Aurora swirl|極光螺旋糖|オーロラねじり飴|Espiral de aurora|Polarlichtbonbon|Sucre torsadé boréal
+成就解锁|Achievement unlocked|成就解鎖|実績解除|Logro desbloqueado|Erfolg freigeschaltet|Succès débloqué
+在同一颗捏捏上黏合 {n} 处破口|Join {n} openings on one squishy|在同一顆捏捏上黏合 {n} 處裂口|ひとつのスクイーズで割れ目を{n}回くっつける|Une {n} grietas en un mismo squishy|Verbinde {n} Risse an einem Squishy|Ressoude {n} fissures sur un même squishy
+折叠练习 · {n}|Folding practice · {n}|摺疊練習 · {n}|折りたたみ練習 · {n}|Práctica de pliegues · {n}|Faltübung · {n}|Pliage · {n}
+一次连续捏压产生 {n} 道新裂纹|Make {n} new cracks in one squeeze|一次連續捏壓產生 {n} 道新裂紋|ひと押しで{n}か所に新しいひびを入れる|Abre {n} grietas de un apretón|Erzeuge {n} Risse mit einem Druck|Forme {n} fissures en une pression
+一捏连响 · {n}|One good squeeze · {n}|一捏連響 · {n}|ひと押し連鎖 · {n}|De un apretón · {n}|Mit einem Druck · {n}|D’une pression · {n}
+捏过饭团、马卡龙、虾饺和华夫饼|Squeeze a rice ball, macaron, shrimp dumpling and waffle|捏過飯糰、馬卡龍、蝦餃和鬆餅|おにぎり、マカロン、海老餃子、ワッフルを押す|Aprieta un onigiri, un macaron, un dumpling de gambas y un gofre|Drücke Onigiri, Macaron, Garnelentasche und Waffel|Presse un onigiri, un macaron, un ravioli aux crevettes et une gaufre
+点心试吃会|Snack sampler|點心試吃會|おやつの食べ比べ|Degustación de dulces|Snackprobe|Dégustation
+在随机生成中遇见隐藏款|Find a secret squishy in a random draw|在隨機生成中遇見隱藏款|ランダム生成でシークレットに出会う|Encuentra un squishy secreto al azar|Finde ein geheimes Squishy per Zufall|Découvre un squishy secret au tirage
+意外来客|Unexpected guest|意外來客|思いがけない出会い|Visita inesperada|Überraschungsgast|Visite surprise
+关闭提示|Dismiss|關閉提示|閉じる|Cerrar|Schließen|Fermer
+破壳记录|Shell cracking|破殼記錄|殻割りの記録|Capas crujientes|Hüllen knacken|Coques fissurées
+内芯手感|Working the core|內芯手感|中身の手触り|Rellenos|Füllungen|Cœurs à pétrir
+捏捏收藏|Squishy collection|捏捏收藏|スクイーズ収集|Colección de squishies|Squishy-Sammlung|Collection de squishys
+造型手册|Shape journal|造型手冊|形の図鑑|Catálogo de formas|Formenalbum|Carnet des formes
+游玩时光|Play time|遊玩時光|遊んだ時間|Tiempo de juego|Spielzeit|Temps de jeu
+裂纹手记 · {n}|Crack journal · {n}|裂紋手記 · {n}|ひびの記録 · {n}|Diario de grietas · {n}|Risschronik · {n}|Carnet des fissures · {n}
+碎壳匣 · {n}|Flake box · {n}|碎殼匣 · {n}|かけらの箱 · {n}|Caja de fragmentos · {n}|Splitterschachtel · {n}|Boîte à éclats · {n}
+彻底捏裂 {n} 块蜡壳|Split {n} shell pieces|捏裂 {n} 塊蠟殼|殻を{n}片割る|Rompe {n} trozos de capa|Knacke {n} Hüllenteile|Brise {n} morceaux de coque
+内芯探险 · {n}|Core explorer · {n}|內芯探險 · {n}|中身の探検 · {n}|Explora el relleno · {n}|Auf den Kern · {n}|Au cœur du jeu · {n}
+让内芯从 {n} 处裂口露出|Expose the core at {n} openings|讓內芯從 {n} 處裂口露出|{n}か所で中身をのぞかせる|Descubre el relleno en {n} grietas|Lege die Füllung an {n} Stellen frei|Fais apparaître le cœur à {n} endroits
+黏合手记 · {n}|Joining journal · {n}|黏合手記 · {n}|くっつけ記録 · {n}|Diario de uniones · {n}|Klebenotizen · {n}|Carnet des raccords · {n}
+配方集 · {n}|Recipe book · {n}|配方集 · {n}|レシピ帳 · {n}|Recetario · {n}|Rezeptbuch · {n}|Recueil de recettes · {n}
+亲手捏裂 {n} 个不同的捏捏|Crack {n} different squishies|親手捏裂 {n} 個不同的捏捏|異なるスクイーズを{n}個割る|Agrieta {n} squishies distintos|Knacke {n} verschiedene Squishys|Fissure {n} squishys différents
+指尖收藏 · {n}|Fingertip collection · {n}|指尖收藏 · {n}|指先の収集 · {n}|Colección táctil · {n}|Fingersammlung · {n}|Du bout des doigts · {n}
+造型图鉴 · {n}|Shape album · {n}|造型圖鑑 · {n}|形の図鑑 · {n}|Álbum de formas · {n}|Formenalbum · {n}|Album de formes · {n}
+指尖小憩 · {n}|Squishy break · {n}|指尖小憩 · {n}|ひと休み · {n}|Un respiro · {n}|Knetpause · {n}|Pause détente · {n}
+相伴时光 · {n}|Hours together · {n}|相伴時光 · {n}|いっしょの時間 · {n}|Horas en compañía · {n}|Gemeinsame Stunden · {n}|Heures ensemble · {n}
+累计动手玩 {n} 分钟|Play actively for {n} min|累計動手玩 {n} 分鐘|累計{n}分操作する|Acumula {n} min de juego activo|Spiele {n} Min. aktiv|Cumule {n} min de jeu actif
+捏裂 {n} 个不同的「{s}」|Crack {n} different squishies featuring {s}|捏裂 {n} 個不同的「{s}」|「{s}」の異なるスクイーズを{n}個割る|Agrieta {n} squishies distintos de tipo «{s}»|Knacke {n} verschiedene Squishys vom Typ „{s}“|Fissure {n} squishys différents de type « {s} »
+{s} · {n}|{s} · {n}|{s} · {n}|{s} · {n}|{s} · {n}|{s} · {n}|{s} · {n}
 咸鸭蛋|Salted duck egg|鹹鴨蛋|塩漬けのアヒル卵|Huevo de pato salado|Gesalzenes Entenei|Œuf de cane salé
 咸鸭蛋黄|Salted egg yolk|鹹鴨蛋黃|塩漬け卵の黄身|Yema salada|Gesalzenes Eigelb|Jaune d’œuf salé
 布丁弹弹|Bouncy pudding|布丁彈彈|ぷるぷるプリン|Flan saltarín|Wackelpudding|Flan rebondissant
