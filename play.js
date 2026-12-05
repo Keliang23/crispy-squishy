@@ -39,7 +39,7 @@ function showNextAward(){
  activeAward=awardById.get(pendingAwards.shift());persist();
  $("awardToastName").textContent=awardText(activeAward,"title");
  $("awardToastInfo").textContent=awardText(activeAward,"description");
- $("awardToast").hidden=false;toastTimer=setTimeout(closeAwardToast,3000);
+ $("awardToast").hidden=false;toastTimer=setTimeout(closeAwardToast,1500);
 }
 function closeAwardToast(){
  clearTimeout(toastTimer);activeAward=null;$("awardToast").hidden=true;showNextAward();
