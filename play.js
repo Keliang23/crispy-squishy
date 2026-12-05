@@ -3,27 +3,47 @@ let current=samples[0],scene=null,recipes=[...samples],page="site",gesture="idle
 let holdStart=0,startGap=0,angle=0,target=0,pressure=0,peak=0,nextWet=0,frame=0;
 let touched=[],lastContacts=[],hintTimer,lastForceTime=0;
 let closestGap=0,widestPull=0,pullingApart=false,clayPeak=0;
-const progress={xp:0,flows:0,made:0};
+const progress={xp:0,flows:0,made:0,shapes:0,joins:0,playMs:0};
 try{
  const saved=JSON.parse(localStorage.getItem("crispy-squishy-progress")||"{}");
  for(const k of Object.keys(progress))if(Number.isSafeInteger(saved[k]) && saved[k]>=0)progress[k]=saved[k];
 }catch{}
 function save(){try{localStorage.setItem("crispy-squishy-progress",JSON.stringify(progress));}catch{}}
+let lastAction=null,lastTimeSave=0;
+function countPlay(now){
+ if(document.hidden || page!=="site")return;
+ // Count intervals between actual inputs. A tab left open earns no idle time.
+ if(lastAction!==null && now>=lastAction && now-lastAction<8000)progress.playMs+=Math.floor(now)-Math.floor(lastAction);
+ lastAction=now;
+ if(now-lastTimeSave>10000){save();lastTimeSave=now;}
+}
+function finishPlay(){if(lastAction!==null){lastAction=null;save();}}
+window.addEventListener("pagehide",finishPlay);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)finishPlay();});
 function hud(){
- $("level").textContent=(1+Math.floor(progress.xp/14))+" 级";$("xp").value=progress.xp%14;
+ $("level").textContent=tr("{n} 级",{n:1+Math.floor(progress.xp/14)});$("xp").value=progress.xp%14;
  $("stats").textContent=(progress.xp%14)+" / 14";
  $("progress").value=scene?scene.cells.reduce((a,c)=>a+c.damage,0)*100/scene.cells.length:0;
 }
-function flash(text){clearTimeout(hintTimer);$("advance").textContent=text;$("advance").hidden=false;hintTimer=setTimeout(()=>$("advance").hidden=true,1050);}
+function localizedStatus(node,key){node.dataset.message=key;node.textContent=tr(key);}
+function flash(text){clearTimeout(hintTimer);localizedStatus($("advance"),text);$("advance").hidden=false;hintTimer=setTimeout(()=>$("advance").hidden=true,1050);}
 function awards(){
  const rows=[["初次破壳","捏裂一块脆壳",progress.xp,1],["夹心冒头","挤出一次夹心",progress.flows,1],["配方师","生成三份配方",progress.made,3]];
+ const add=(description,value,tiers)=>{for(const [name,goal] of tiers)rows.push([name,description,value,goal]);};
+ add("累计捏出 {n} 道新裂纹",progress.xp,[["百裂纹",100],["裂纹收藏家",5000],["十万声脆响",100000]]);
+ add("亲手捏过 {n} 种造型",shapeKeys.filter((_,i)=>progress.shapes&(1<<i)).length,[["指尖图鉴",12]]);
+ add("在工坊累计制作 {n} 份配方",progress.made,[["小小调配台",50],["千份手作",1000]]);
+ add("让两处破口黏合 {n} 次",progress.joins,[["合在一起",1],["黏合高手",500]]);
+ add("累计动手玩 {n} 小时",progress.playMs/3600000,[["不知不觉一小时",1],["指尖老友",25],["百小时的陪伴",100]]);
  $("earned").textContent=rows.filter(([, ,n,max])=>n>=max).length+" / "+rows.length;
+ const fmt=new Intl.NumberFormat(language,{maximumFractionDigits:2});
  $("achievements").replaceChildren(...rows.map(([name,info,n,max])=>{
   const li=document.createElement("li");li.className="achievement"+(n>=max?" complete":"");
   const medal=document.createElement("span");medal.className="medal";
   const copy=document.createElement("div");copy.className="description";
   const title=document.createElement("b"),desc=document.createElement("small"),tally=document.createElement("span");
-  title.textContent=name;desc.textContent=info;tally.className="tally";tally.textContent=Math.min(n,max)+" / "+max;copy.append(title,desc);li.append(medal,copy,tally);return li;
+  title.textContent=tr(name);desc.textContent=tr(info,{n:fmt.format(max)});tally.className="tally";
+  tally.textContent=fmt.format(Math.floor(Math.min(n,max)*100)/100)+" / "+fmt.format(max);copy.append(title,desc);li.append(medal,copy,tally);return li;
  }));
 }
 function shelf(){
@@ -32,9 +52,9 @@ function shelf(){
   const mark=document.createElement("i");mark.className="swatch "+r.shape;
   const copy=document.createElement("span");copy.className="tool-copy";
   const title=document.createElement("strong"),sub=document.createElement("small"),action=document.createElement("span");
-  title.textContent=r.title;sub.textContent=[shells[r.shell],r.filling,...[r.shellColor,r.coreColor].filter(v=>v!=="auto").map(colorLabel)].join(" · ");
+  title.textContent=toyName(r);sub.textContent=[tr(shells[r.shell]),tr(r.filling),...[r.shellColor,r.coreColor].filter(v=>v!=="auto").map(colorLabel)].join(" · ");
   if(r.shape==="seal" && r.shell==="thick")mark.classList.add("rose");
-  if(r.shellColor!=="auto")mark.style.background=r.shellColor;action.textContent="试捏 ›";action.className="tool-level";
+  if(r.shellColor!=="auto")mark.style.background=r.shellColor;action.textContent=tr("试捏 ›");action.className="tool-level";
   copy.append(title,sub);btn.append(mark,copy,action);btn.onclick=()=>choose(r);return btn;
  }));
 }
@@ -42,6 +62,7 @@ function stopGesture(){
  delete canvas.dataset.cursor;scene?.releasePull();contacts.clear();gesture="idle";target=0;touched=[];requestDraw();
 }
 function navigate(dest){
+ if(dest!=="site")finishPlay();
  stopGesture();page=dest;document.body.dataset.page=dest;
  $("shopPage").hidden=dest!=="shop";$("awardPage").hidden=dest!=="award";canvas.tabIndex=dest==="site"?0:-1;
  document.querySelectorAll("[data-tab]").forEach(b=>{if(b.dataset.tab===dest)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
@@ -50,7 +71,7 @@ function navigate(dest){
 }
 function choose(r){
  clearTimeout(hintTimer);$("advance").hidden=true;
- current=r;scene?.load(r);pressure=target=peak=0;lastContacts=[];$("sceneName").textContent=r.title;hud();navigate("site");
+ current=r;scene?.load(r);pressure=target=peak=0;lastContacts=[];$("sceneName").textContent=toyName(r);hud();navigate("site");
 }
 function requestDraw(){if(scene && !frame && page==="site")frame=requestAnimationFrame(draw);}
 function draw(t){
@@ -82,6 +103,8 @@ function applyForce(time,motion=0){
  const load=Math.max(0,target-.09),clayLoad=Math.max(0,load-clayPeak);clayPeak=load;
  if(delta===0){pressClay(clayLoad,motion);return;}
  let scored=false,flowed=false,hairlines=0,breaks=0,loose=0;
+ const shapeBit=1<<shapeKeys.indexOf(current.shape);
+ if(!(progress.shapes&shapeBit)){progress.shapes|=shapeBit;scored=true;}
  for(const c of scene.cells){
   let influence=0,nearestFinger=null;
   for(const finger of touched){
@@ -147,6 +170,7 @@ canvas.onpointerdown=e=>{
  e.preventDefault();if(!orbit)armSound();canvas.setPointerCapture(e.pointerId);
  const p={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,cell,pad,canPull:scene.body.tacky && cell?.damage>.38,speed:0,moveTime:e.timeStamp,motion:0};
  contacts.set(e.pointerId,p);
+ countPlay(performance.now());
  if(wet){p.tray=wet;begin("stir",[]);canvas.dataset.cursor="stir";return;}
  if(mouse){
   angle=0;
@@ -167,6 +191,7 @@ canvas.onpointerdown=e=>{
 };
 canvas.onpointermove=e=>{
  const p=contacts.get(e.pointerId);if(!p)return;
+ countPlay(performance.now());
  const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
  const here=scene.point(p.x,p.y),prev=scene.point(p.x-dx,p.y-dy);
  const travel=Math.hypot(here[0]-prev[0],here[1]-prev[1]);
@@ -213,7 +238,7 @@ canvas.onpointermove=e=>{
   if(scene.body.spreadGrips.length)scene.releasePull();
   const fold=scene.pinchFold(a.cell,b.cell,Math.hypot(pa[0]-pb[0],pa[1]-pb[1]),travel);
   if(fold?.mix)rubSound(fold.mix.chips,travel,fold.mix.embedded);
-  if(fold?.stuck){flash("夹心黏住了");coreSound();}
+  if(fold?.stuck)joinedCore();
  }else{
   if(gesture==="mouse" && Math.hypot(p.x-p.startX,p.y-p.startY)>5){
    if(p.canPull || (scene.body.tacky && p.cell?.damage>.50)){gesture="stretch";coreSound();}
@@ -247,13 +272,15 @@ canvas.onpointermove=e=>{
  }
  requestDraw();
 };
+function joinedCore(){progress.joins++;save();flash("夹心黏住了");coreSound();}
 function release(e){
  if(!contacts.has(e.pointerId))return;
+ if(e.type==="pointerup")countPlay(performance.now());
  if(gesture==="stretch" && e.type==="pointerup"){
   const p=contacts.get(e.pointerId);liftSound(Math.hypot(p.x-p.startX,p.y-p.startY)*2.92/canvas.clientHeight);
  }
  const stuck=scene?.releasePull(e.type==="pointerup" && gesture==="stretch");
- if(stuck){flash("夹心黏住了");coreSound();}
+ if(stuck)joinedCore();
  delete canvas.dataset.cursor;contacts.delete(e.pointerId);
  if(gesture==="pinch" && contacts.size){
   const p=contacts.values().next().value;p.cell=scene.hit(scene.point(p.x,p.y));startTouch(p,false);
@@ -269,17 +296,21 @@ document.addEventListener("visibilitychange",()=>{
 });
 canvas.onkeydown=e=>{
  if(!scene)return;
+ if(e.code==="Space" || e.key.startsWith("Arrow"))countPlay(performance.now());
  if(e.code==="Space"){e.preventDefault();if(!e.repeat){armSound();angle=0;begin("key",[scene.hit([0,.08])]);}}
  else if(e.key.startsWith("Arrow")){e.preventDefault();scene.turn(({ArrowLeft:-.16,ArrowRight:.16})[e.key]||0,({ArrowUp:.07,ArrowDown:-.07})[e.key]||0);requestDraw();}
 };
-canvas.onkeyup=e=>{if(e.code==="Space")stopGesture();};canvas.onblur=()=>{if(gesture==="key")stopGesture();};
-window.addEventListener("blur",stopGesture);
+canvas.onkeyup=e=>{if(e.code==="Space"){countPlay(performance.now());stopGesture();}};canvas.onblur=()=>{if(gesture==="key")stopGesture();};
+window.addEventListener("blur",()=>{finishPlay();stopGesture();});
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>navigate(b.dataset.tab));
 $("sound").onclick=()=>{
  muted=!muted && audio?.state==="running";if(!muted)armSound();if(master)master.gain.value=muted?0:.68;
- $("sound").setAttribute("aria-pressed",String(!muted));const label=muted?"打开声音":"关闭声音";
- $("sound").setAttribute("aria-label",label);$("sound").title=label;
+ updateSoundLabel();
 };
+function updateSoundLabel(){
+ $("sound").setAttribute("aria-pressed",String(!muted));const label=tr(muted?"打开声音":"关闭声音");
+ $("sound").setAttribute("aria-label",label);$("sound").title=label;
+}
 $("restore").onclick=()=>{choose(current);flash("已重捏");};
 const workshopViews=document.querySelectorAll(".workshop-views button");
 for(const button of workshopViews)button.onclick=()=>{
@@ -305,13 +336,13 @@ for(const field of document.querySelectorAll("[data-part]")){
 }
 const colorControls={};
 function colorLabel(value){
- return value==="auto"?"本色":pigments.find(([,hex])=>hex===value)?.[0]||value.toUpperCase();
+ return tr(value==="auto"?"本色":pigments.find(([,hex])=>hex===value)?.[0]||value.toUpperCase());
 }
 for(const field of document.querySelectorAll("[data-color]")){
  const name=field.dataset.color,group=document.createElement("div");group.className="pigments";
  const picker=document.createElement("input");picker.type="color";picker.value="#87becc";
  const custom=document.createElement("label");custom.className="custom-tint";custom.title="自定义颜色";custom.textContent="+";
- picker.setAttribute("aria-label",field.querySelector("legend").textContent.trim()+"自定义色");custom.append(picker);
+ picker.setAttribute("aria-label",name==="shellColor"?"自定义外壳色":"自定义内芯色");custom.append(picker);
  const control={value:"auto",set(value){
   this.value=value;
   if(value!=="auto")picker.value=value;
@@ -355,13 +386,13 @@ $("recipeForm").onsubmit=e=>{
  progress.made++;save();choose(r);
 };
 function seedCode(r){return [r.shape,r.shell,r.fill,r.seed.toString(36),...[r.shellColor,r.coreColor].map(v=>v.replace("#",""))].join("-");}
-$("openSeed").onclick=()=>{$("seedInput").value=seedCode(current);$("seedMessage").textContent="";$("seedPanel").showModal();};
+$("openSeed").onclick=()=>{$("seedInput").value=seedCode(current);localizedStatus($("seedMessage"),"");$("seedPanel").showModal();};
 $("seedForm").onsubmit=e=>{
  e.preventDefault();const code=$("seedInput").value.trim().toLowerCase();
  const m=/^([a-z]+)-([a-z]+)-([a-z]+)-([a-z0-9]{1,7})(?:-(auto|[0-9a-f]{6})-(auto|[0-9a-f]{6}))?$/.exec(code);
  if(!m || !Object.hasOwn(varieties,m[1]) || !Object.hasOwn(shells,m[2]) ||
     !(Object.hasOwn(materials,m[3]) || retiredFills.has(m[3])) || parseInt(m[4],36)>0xffffffff){
-  $("seedMessage").textContent="请输入完整的配方种子。";return;
+  localizedStatus($("seedMessage"),"请输入完整的配方种子。");return;
  }
  $("seedPanel").close();choose(remember(recipe(m[1],m[2],m[3],parseInt(m[4],36),...[m[5],m[6]].map(v=>!v||v==="auto"?"auto":"#"+v))));
  if(retiredFills.has(m[3]))flash("已用黏性橡皮泥重建旧配方");
@@ -369,9 +400,41 @@ $("seedForm").onsubmit=e=>{
 function init(){
  try{
   scene=createScene(canvas);scene.resize();choose(current);$("loading").hidden=true;$("nextLot").hidden=false;
- }catch(error){scene=null;$("loading").hidden=false;$("loading").textContent="无法载入 3D 场景。请用支持 WebGL 2 的浏览器，并启用硬件加速。";console.error(error);}
+ }catch(error){scene=null;$("loading").hidden=false;localizedStatus($("loading"),"无法载入 3D 场景。请用支持 WebGL 2 的浏览器，并启用硬件加速。");console.error(error);}
 }
-canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();stopGesture();scene=null;$("loading").textContent="正在恢复 3D 场景…";$("loading").hidden=false;});
+canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();stopGesture();scene=null;localizedStatus($("loading"),"正在恢复 3D 场景…");$("loading").hidden=false;});
 canvas.addEventListener("webglcontextrestored",init);
 new ResizeObserver(()=>{if(scene){scene.resize();requestDraw();}}).observe(canvas);
-hud();requestAnimationFrame(init);
+// Bind the original text nodes so changing a label preserves its icon, control and focus.
+const interfaceText=[],interfaceAttributes=[];
+const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+while(walker.nextNode()){
+ const node=walker.currentNode,key=node.textContent.trim();
+ if(messages.has(key))interfaceText.push([node,key]);
+}
+for(const node of document.querySelectorAll("[aria-label],[title]")){
+ for(const attribute of ["aria-label","title"]){
+  const key=node.getAttribute(attribute);if(messages.has(key))interfaceAttributes.push([node,attribute,key]);
+ }
+}
+function applyLanguage(){
+ document.documentElement.lang=language;
+ for(const [node,key] of interfaceText)node.textContent=tr(key);
+ for(const [node,attribute,key] of interfaceAttributes)node.setAttribute(attribute,tr(key));
+ document.title=language==="zh-CN"?"脆皮捏捏 · Crispy Squishy":tr("脆皮")+tr("捏捏");
+ for(const button of document.querySelectorAll("[data-language]")){
+  const selected=button.dataset.language===language;
+  button.setAttribute("aria-pressed",String(selected));if(selected)$("currentLanguage").textContent=button.textContent;
+ }
+ for(const control of Object.values(colorControls))control.set(control.value);
+ for(const node of document.querySelectorAll("[data-message]"))node.textContent=tr(node.dataset.message);
+ $("sceneName").textContent=toyName(current);updateSoundLabel();hud();
+ if(page==="award")awards();if(page==="shop")shelf();
+}
+$("openLanguage").onclick=()=>$("languagePanel").showModal();
+for(const button of document.querySelectorAll("[data-language]"))button.onclick=()=>{
+ language=button.dataset.language;
+ try{localStorage.setItem("yard-language",language);}catch{}
+ applyLanguage();$("languagePanel").close();
+};
+applyLanguage();requestAnimationFrame(init);
