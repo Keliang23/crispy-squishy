@@ -55,7 +55,7 @@ class SquishyBody {
       // Shorten the material between the pads; the displaced clay gathers at the sides.
       const flow=plus(times(axis,pair?-.60*along:-.42),times(radial,pair?.26:.18));
       const length=Math.hypot(...flow),goal=times(flow,Math.min(1,.47/(length||1)));
-      const gain=1-Math.exp(-2.5*work*weight);
+      const gain=1-Math.exp(-2.1*work*weight);
       for(let j=0;j<3;j++)cell.mold[j]+=(goal[j]-cell.mold[j])*gain;
     }
   }
@@ -63,7 +63,7 @@ class SquishyBody {
     const length=Math.hypot(...move);
     if(!length)return move;
     // A small tug takes up slack. Sustained travel yields progressively more clay.
-    const distance=this.kind==="clay"?Math.min(.95,length*(.28+.45*length/(length+.32))):Math.min(1.35,length);
+    const distance=this.kind==="clay"?Math.min(.95,length*(.23+.49*length/(length+.39))):Math.min(1.35,length);
     return times(move,distance/length);
   }
   drag(c,delta,dest){
@@ -122,7 +122,7 @@ class SquishyBody {
       const p=c.center,ax=dot(p,axis),broken=c.damage;
       const loss=this.kind==="jam"||this.kind==="juice"?1-remaining:0;
       const clay=this.kind==="clay";
-      const desired=plus(c.crease,times(axis,-ax*(clay?.09:.28)*pressure));
+      const desired=plus(c.crease,times(axis,-ax*(clay?.08:.28)*pressure));
       if(clay)for(let j=0;j<3;j++)desired[j]+=c.mold[j];
       desired[0]+=.13*crush*p[0];desired[2]+=.13*crush*p[2];
       desired[1]-=(clay?.20:.46)*crush*(p[1]+.83);
@@ -130,7 +130,7 @@ class SquishyBody {
       for(const finger of contacts){
         const d=minus(p,finger.center),r=dot(d,d);
         const indentation=-.22*Math.exp(-r/.16)+.094*Math.exp(-((Math.sqrt(r)-.53)**2)/.05);
-        const amount=pressure*indentation*(clay?.55:1);
+        const amount=pressure*indentation*(clay?.48:1);
         for(let j=0;j<3;j++)desired[j]+=c.dir[j]*amount;
         if(broken>.42 && pressure>.30 && !clay && this.kind!=="foam"){
           const creep=(this.kind==="slime"?.24:.87)*dt*broken*pressure;
