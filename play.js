@@ -66,11 +66,21 @@ function begin(mode,cells){
  gesture=mode;touched=[...new Set(cells.filter(Boolean))];lastContacts=touched;holdStart=performance.now();target=peak=clayPeak=0;
  nextWet=0;lastForceTime=holdStart;requestDraw();
 }
+function pressClay(load,motion){
+ const relief=scene.body.relief;
+ if(!relief || !load)return;
+ scene.body.compress(touched,load,motion);
+ for(const pointer of contacts.values()){
+  const pad=pointer.pad;
+  if(pad)relief.stamp(pad.rest,pad.normal,.34*load*clamp((pad.cell.damage-.25)/.55));
+ }
+ if(gesture==="key")for(const cell of touched)relief.stamp(cell.center,cell.dir,.34*load*clamp((cell.damage-.25)/.55));
+}
 function applyForce(time,motion=0){
  if(target<=peak || !touched.length)return;
  const threshold=limits[current.shell],delta=Math.max(0,target-Math.max(threshold,peak));peak=target;
  const load=Math.max(0,target-.09),clayLoad=Math.max(0,load-clayPeak);clayPeak=load;
- if(delta===0){scene.body.compress(touched,clayLoad,motion);return;}
+ if(delta===0){pressClay(clayLoad,motion);return;}
  let scored=false,flowed=false,hairlines=0,breaks=0,loose=0;
  for(const c of scene.cells){
   let influence=0,nearestFinger=null;
@@ -93,7 +103,7 @@ function applyForce(time,motion=0){
   if(old<.50 && c.damage>=.50)breaks++;
   if(old<.94 && c.damage>=.94)loose++;
  }
- scene.body.compress(touched,clayLoad,motion);
+ pressClay(clayLoad,motion);
  const outlets=touched.filter(c=>c.damage>=.31);
  const weight=c=>Math.exp(9*(c.damage-.7*c.toughness-.20*c.center[1]+.42*c.wet));
  const totalWeight=outlets.reduce((sum,c)=>sum+weight(c),0);
@@ -130,11 +140,12 @@ function startTouch(p,poke){
 canvas.onpointerdown=e=>{
  const mouse=e.pointerType==="mouse",orbit=mouse && (e.button===2 || (e.button===0 && e.shiftKey));
  if(!scene || page!=="site" || (mouse && e.button!==0 && !orbit) || contacts.size>=2 || (mouse && contacts.size))return;
- const pos=scene.point(e.clientX,e.clientY),cell=scene.hit(pos,!mouse);
+ const pos=scene.point(e.clientX,e.clientY),pad=scene.body.relief && !orbit?scene.hit(pos,false,null,true):null;
+ const cell=pad?.cell||scene.hit(pos,!mouse);
  const wet=!orbit && !contacts.size && scene.filling.fluid && !scene.hit(pos,false) && scene.trayPoint(pos,true);
  if(gesture==="stir" && contacts.size)return;
  e.preventDefault();if(!orbit)armSound();canvas.setPointerCapture(e.pointerId);
- const p={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,cell,canPull:scene.body.tacky && cell?.damage>.38,speed:0,moveTime:e.timeStamp,motion:0};
+ const p={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,cell,pad,canPull:scene.body.tacky && cell?.damage>.38,speed:0,moveTime:e.timeStamp,motion:0};
  contacts.set(e.pointerId,p);
  if(wet){p.tray=wet;begin("stir",[]);canvas.dataset.cursor="stir";return;}
  if(mouse){
@@ -160,6 +171,16 @@ canvas.onpointermove=e=>{
  const here=scene.point(p.x,p.y),prev=scene.point(p.x-dx,p.y-dy);
  const travel=Math.hypot(here[0]-prev[0],here[1]-prev[1]);
  p.motion=measureMotion(p,e.timeStamp,travel);
+ if(scene.body.relief && gesture!=="orbit" && travel>0){
+  const last=p.pad;
+  p.pad=scene.hit(here,false,null,true);
+  if(last && p.pad){
+   const exposure=clamp((Math.min(last.cell.damage,p.pad.cell.damage)-.25)/.55);
+   if(exposure>0 && dot(last.normal,p.pad.normal)>.5){
+    scene.body.relief.stroke(last.rest,p.pad.rest,p.pad.normal,travel,exposure*(1+.18*p.motion));
+   }
+  }
+ }
  if(gesture==="stir"){
   const dst=scene.trayPoint(scene.point(p.x,p.y));
   if(scene.filling.surface.stir(p.tray,dst))rubSound(0);

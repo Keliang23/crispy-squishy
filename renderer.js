@@ -13,9 +13,16 @@ vec3 rotatePiece(vec3 p){return rotateZ(rotateX(p,tilt.x),tilt.z);}
 const vec3 L=vec3(-.5433,.7282,.4172);
 vec4 sunlight(vec3 p){vec3 r=normalize(cross(vec3(0,1,0),L)),u=cross(L,r);return vec4(dot(p,r)/2.7,dot(p,u)/2.7,-dot(p,L)/4.,1);}
 uniform highp sampler3D bodyField;
+uniform highp sampler3D clayRelief;
+uniform float reliefSize;
 vec3 warp(vec3 p){
  vec3 uv=(clamp(p/2.6+.5,0.,1.)*7.+.5)/8.;
- return texture(bodyField,uv).xyz;
+ vec3 shift=texture(bodyField,uv).xyz;
+ if(reliefSize>1.){
+  vec3 coord=(clamp(p/2.6+.5,0.,1.)*(reliefSize-1.)+.5)/reliefSize;
+  shift+=p/max(length(p),.001)*texture(clayRelief,coord).r;
+ }
+ return shift;
 }
 void main(){
  local=position;tex=uv;
@@ -364,6 +371,10 @@ function createScene(canvas){
  gl.texStorage3D(gl.TEXTURE_3D,1,gl.RGBA16F,8,8,8);
  for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])gl.texParameteri(gl.TEXTURE_3D,axis,gl.CLAMP_TO_EDGE);
  for(const flag of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_3D,flag,gl.LINEAR);
+ const reliefTexture=gl.createTexture();gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_3D,reliefTexture);
+ gl.texStorage3D(gl.TEXTURE_3D,1,gl.R16F,ClayRelief.size,ClayRelief.size,ClayRelief.size);
+ for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])gl.texParameteri(gl.TEXTURE_3D,axis,gl.CLAMP_TO_EDGE);
+ for(const flag of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_3D,flag,gl.LINEAR);
  gl.activeTexture(gl.TEXTURE0);
  gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);
  function mesh(data){const span={start:spans.length/8,count:data.length/8};for(const v of data)spans.push(v);return span;}
@@ -447,9 +458,9 @@ function createScene(canvas){
   }
   return wetOnly?null:[x,floorZ];
  }
- function hit(p,forgiving=true,exclude=null){
+ function hit(p,forgiving=true,exclude=null,contactPoint=false){
   const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
-  let nearest=null,bestZ=-Infinity,edge=null,edgeDist=Infinity;
+  let nearest=null,bestZ=-Infinity,edge=null,edgeDist=Infinity,rest=null,normal=null;
   for(const c of cells){
    if(exclude && Math.hypot(...minus(c.center,exclude.center))<.38)continue;
    const shift=body.sample(c.center),mid=project(plus(c.center,shift)),dist=Math.hypot(mid[0]-p[0],mid[1]-p[1]);
@@ -466,10 +477,18 @@ function createScene(canvas){
     const a=x[1]*y[2]-y[1]*x[2],b=x[2]*y[0]-y[2]*x[0],d=x[0]*y[1]-y[0]*x[1],sum=a+b+d;
     if(Math.abs(sum)<1e-10 || a/sum<0 || b/sum<0 || d/sum<0)continue;
     const depth=(a*z[0]+b*z[1]+d*z[2])/sum;
-    if(depth>bestZ){bestZ=depth;nearest=c;}
+    if(depth>bestZ){
+     bestZ=depth;nearest=c;
+     if(contactPoint){
+      rest=[0,1,2].map(j=>(a*v[i+j]+b*v[i+j+3]+d*v[i+j+6])/sum);
+      const ab=[0,1,2].map(j=>v[i+j+3]-v[i+j]),ac=[0,1,2].map(j=>v[i+j+6]-v[i+j]);
+      normal=unit(cross(ab,ac));if(dot(normal,c.dir)<0)normal=times(normal,-1);
+     }
+    }
    }
   }
   if(exclude && nearest?.damage<.35)return null;
+  if(contactPoint)return nearest?{cell:nearest,rest,normal}:null;
   return nearest||(forgiving && edgeDist<.42?edge:null);
  }
  function advanceShards(dt,pressure){
@@ -554,6 +573,12 @@ function createScene(canvas){
   }
   if(updated){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_3D,field);
    gl.texSubImage3D(gl.TEXTURE_3D,0,0,0,0,8,8,8,gl.RGBA,gl.FLOAT,body.field);gl.activeTexture(gl.TEXTURE0);}
+  const relief=body.relief;
+  if(relief?.worked && relief.dirty){
+   gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_3D,reliefTexture);
+   gl.texSubImage3D(gl.TEXTURE_3D,0,0,0,0,relief.size,relief.size,relief.size,gl.RED,gl.FLOAT,relief.data);
+   gl.activeTexture(gl.TEXTURE0);relief.dirty=false;
+  }
   const markData=new Float32Array(32);
   filling.marks.forEach((m,i)=>markData.set([...m.cell.center,m.depth],4*i));
   const foldA=new Float32Array(32),foldB=new Float32Array(32),work=new Float32Array(8);
@@ -566,6 +591,7 @@ function createScene(canvas){
    gl.viewport(0,0,pass?1024:canvas.width,pass?1024:canvas.height);
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,pass?null:depth);
    gl.uniform1i(loc("depthMap"),0);gl.uniform1i(loc("grain"),1);gl.uniform1i(loc("underGlass"),2);gl.uniform1i(loc("gelMap"),3);gl.uniform1i(loc("bodyField"),4);gl.uniform1i(loc("clayMap"),5);
+   gl.uniform1i(loc("clayRelief"),6);scalar("reliefSize",relief?.worked?relief.size:0);
    vec("shellTint",shellTint);vec("coreTint",coreTint);
    bindMesh(buffer);gl.uniform4fv(loc("marks[0]"),markData);
    if(!pass){gl.uniform4fv(loc("foldStart[0]"),foldA);gl.uniform4fv(loc("foldEnd[0]"),foldB);gl.uniform1fv(loc("foldWork[0]"),work);}

@@ -1,8 +1,53 @@
-// A damped surface spring network. Its displacement field drives the core, the
-// coating still attached to it, the hit test and the position of each outlet.
+// A persistent height field in rest space. Both the lining and its attached wax
+// sample it, so a groove stays with the clay when the toy rotates or stretches.
+class ClayRelief {
+  static size=40;
+  constructor(){
+    this.size=ClayRelief.size;this.data=new Float32Array(this.size**3);this.dirty=true;this.worked=false;
+  }
+  stamp(p,normal,amount,side=null){
+    if(amount<=0)return;
+    const n=this.size,spacing=2.6/(n-1),radius=.42;
+    const lo=p.map(v=>Math.max(0,Math.ceil((v-radius+1.3)/spacing)));
+    const hi=p.map(v=>Math.min(n-1,Math.floor((v+radius+1.3)/spacing)));
+    for(let z=lo[2];z<=hi[2];z++)for(let y=lo[1];y<=hi[1];y++)for(let x=lo[0];x<=hi[0];x++){
+      const dx=x*spacing-1.3-p[0],dy=y*spacing-1.3-p[1],dz=z*spacing-1.3-p[2];
+      const h=dx*normal[0]+dy*normal[1]+dz*normal[2];
+      const r2=Math.max(0,dx*dx+dy*dy+dz*dz-h*h);
+      if(r2>.095 || Math.abs(h)>.28)continue;
+      const edge=(Math.sqrt(r2)-.17)/.065;
+      const across=side?dx*side[0]+dy*side[1]+dz*side[2]:0;
+      const bank=side ? .16+.84*clamp(across*across/Math.max(r2,.0001)) : 1;
+      const profile=.35*bank*Math.exp(-edge*edge)-Math.exp(-r2/.012);
+      const i=x+n*(y+n*z),old=this.data[i],limit=profile<0?.20:.13;
+      const headroom=1-clamp(Math.sign(profile)*old/limit);
+      this.data[i]=clamp(old+amount*profile*Math.exp(-h*h/.032)*headroom,-.20,.13);
+    }
+    this.dirty=this.worked=true;
+  }
+  stroke(from,to,normal,travel,strength){
+    const delta=minus(to,from),length=Math.hypot(...delta);
+    if(!length || length>.48 || !travel)return;
+    const side=unit(cross(normal,delta));
+    const steps=Math.max(1,Math.ceil(length/.045)),amount=Math.min(travel,length,.48)*strength/steps;
+    for(let i=0;i<steps;i++)this.stamp(mix3(from,to,(i+.5)/steps),normal,amount,side);
+  }
+  height(p){
+    if(!this.worked)return 0;
+    const n=this.size,t=p.map(v=>clamp(v/2.6+.5)*(n-1));
+    const i=t.map(v=>Math.min(n-2,Math.floor(v))),f=t.map((v,j)=>v-i[j]);
+    let value=0;
+    for(let z=0;z<2;z++)for(let y=0;y<2;y++)for(let x=0;x<2;x++){
+      value+=this.data[i[0]+x+n*(i[1]+y+n*(i[2]+z))]*(x?f[0]:1-f[0])*(y?f[1]:1-f[1])*(z?f[2]:1-f[2]);
+    }
+    return value;
+  }
+}
+// The damped spring network carries the core and its attached wax.
 class SquishyBody {
   constructor(cells,kind){
     this.cells=cells;this.kind=kind;this.tacky=kind!=="foam";this.grip=null;this.bonds=[];
+    this.relief=kind==="clay"?new ClayRelief():null;
     this.spreadGrips=[];this.size=8;this.field=new Float32Array(this.size**3*4);this.weights=[];
     this.restGrid=[];this.gridEdges=[];
     const corners=new Map();
@@ -34,7 +79,8 @@ class SquishyBody {
       const k=4*(i[0]+x+n*(i[1]+y+n*(i[2]+z))),w=(x?f[0]:1-f[0])*(y?f[1]:1-f[1])*(z?f[2]:1-f[2]);
       for(let j=0;j<3;j++)v[j]+=w*this.field[k+j];
     }
-    return v;
+    const height=this.relief?.height(p);
+    return height?plus(v,times(unit(p),height)):v;
   }
   position(c){return plus(c.center,this.sample(c.center));}
   compress(contacts,load,motion=0){
