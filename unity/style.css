@@ -1,0 +1,60 @@
+#game{max-width:1060px;cursor:grab;touch-action:none;user-select:none;-webkit-touch-callout:none}
+body[data-page="site"]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body[data-page="site"] input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+#game:active{cursor:grabbing}#siteFooter #help{padding:0;width:30px;font:19px var(--serif)}
+.workshop-views{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin:14px 0;padding:3px;border:1px solid var(--rule);border-radius:10px}
+.workshop-views button{min-height:40px;border-radius:7px;color:var(--ink)}
+.workshop-views button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#recipeForm{margin:14px 0 20px}#recipeForm fieldset{border:0;padding:0;margin:0 0 15px}#recipeForm legend{font:600 17px var(--serif);margin:0 0 6px}.options{display:flex;flex-wrap:wrap;gap:6px}.options label{position:relative;cursor:pointer}.options input{opacity:0;position:absolute}.options span{display:grid;place-items:center;border:1px solid var(--rule);border-radius:8px;padding:5px 13px;min-height:40px;font-size:14px}.options input:checked+span{background:#494352;color:#fff0c7;border-color:#494352}.options input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}.brick{background:linear-gradient(30deg,#7b98b5,#d4e4f5,#ba9fca)}
+.recipe-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:7px}.recipe-actions button{min-height:40px;padding:6px 14px;border:1px solid var(--rule);border-radius:6px}
+.recipe-actions .solid{background:var(--ink);color:var(--paper)}
+#shopPage .tool-row{width:100%;text-align:left;align-items:center}
+#shopPage .tool-row:hover .tool-level{color:var(--gold)}
+.seal{background:radial-gradient(at 32% 26%,#fffcf4,#eee6cc 65%,#a9bfaf)}
+.seal.rose{background:radial-gradient(at 32% 26%,#ffdac1,#eaa38f 65%,#b47570)}
+#shopPage .tool-row .swatch{width:min(100%,36px);height:auto;aspect-ratio:1}
+#shopPage .pudding{border-radius:32% 32% 18% 18%;clip-path:polygon(15% 10%,85% 10%,100% 92%,0 92%);background:linear-gradient(#bb7844 25%,#ffdd9b 28%,#e8b367)}
+#shopPage .scallop{border-radius:55% 55% 48% 48%;background:repeating-conic-gradient(from -45deg at 50% 96%,#efa6a2 0 12deg,#ffd6c6 15deg 19deg)}
+#shopPage .lemon{border-radius:72% 16%;transform:rotate(19deg);background:radial-gradient(at 42% 35%,#ffed9b,#ebc444 76%,#c5b853)}
+#shopPage .express{border-radius:55% 16% 22% 17%;aspect-ratio:1.9;background:linear-gradient(0deg,#333748 28%,#dab677 29% 35%,transparent 36% 77%,#333748 78%),repeating-linear-gradient(90deg,#344155 0 5px,#efcd94 6px 9px)}
+#shopPage .duckegg{border-radius:50% 50% 48% 48% / 62% 62% 38% 38%;aspect-ratio:.82;background:radial-gradient(at 35% 27%,#eff1de,#cad8c2 66%,#a3b5a6)}
+#shopPage .saucer{aspect-ratio:1.7;background:radial-gradient(ellipse at 50% 36%,#d9eff2 12%,#aac5d1 44%,#71768e 52% 62%,#a9bec9 65%)}
+#shopPage .watermelon{height:27px;background:repeating-linear-gradient(82deg,#a6c974 0 5px,#4a8752 6px 8px,#99bc69 10px)}
+#shopPage .milkcandy{height:20px;border-radius:8px;background:repeating-linear-gradient(63deg,#ffeccf 0 8px,#ddb19a 9px 13px)}
+#shopPage .star{border-radius:0;clip-path:polygon(50% 0,64% 32%,99% 37%,74% 62%,80% 98%,50% 80%,20% 98%,26% 62%,1% 37%,36% 32%);background:linear-gradient(130deg,#ffe8ab,#eab34e)}
+#shopPage .flower{border-radius:0;box-shadow:none;background:radial-gradient(circle at 50% 51%,#f6d592 0 13%,transparent 15%),radial-gradient(circle at 50% 23%,#e4a4b7 0 23%,transparent 25%),radial-gradient(circle at 76% 44%,#ebaec2 0 23%,transparent 25%),radial-gradient(circle at 66% 72%,#dfa1b6 0 23%,transparent 25%),radial-gradient(circle at 34% 72%,#ecaec0 0 23%,transparent 25%),radial-gradient(circle at 24% 44%,#e5a3b4 0 23%,transparent 25%)}
+.swatch{width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px #44362929}.peach{background:radial-gradient(at 32% 26%,#ffddb3,#ec997e 63%,#99545b)}.berry{background:radial-gradient(at 32% 26%,#fd8c75,#c44349 63%,#813c44)}.cocoa{background:radial-gradient(at 32% 26%,#c49b7b,#8b5c48 63%,#593d36)}
+#seedMessage{font-size:13px;color:var(--muted)}#loading{max-width:80%;text-align:center}.tool-copy{display:block}.tool-copy small{color:var(--muted);font-size:13px}.tool-copy strong{display:block;font:650 20px var(--serif)}
+@media (max-height:550px){#shopPage .tool-row{padding:10px 0}#recipeForm{margin-top:8px}}
+
+#game[data-cursor="orbit"]{cursor:grabbing}
+@media(hover:hover) and (pointer:fine){#game{cursor:pointer}}
+#recipeForm .colors legend small{font:12px var(--sans);color:var(--muted);margin-left:.5em}
+.pigments{display:flex;flex-wrap:wrap;gap:2px 4px;align-items:center}
+.pigments label{position:relative;display:grid;place-items:center;min-width:34px;height:39px;cursor:pointer}
+.pigments input[type=radio]{position:absolute;opacity:0}.pigments i,.custom-tint{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:var(--pigment);border:1px solid #45403935;font:15px var(--sans)}
+.pigments input:checked+i,.custom-tint.active{outline:2px solid var(--ink);outline-offset:2px}
+.pigments label:focus-within i,.custom-tint:focus-within{outline:2px solid var(--gold);outline-offset:3px}
+.pigments .custom-tint{min-width:26px;height:26px;margin:0 5px;overflow:hidden;background:conic-gradient(#f1b7a7,#e7d589,#a3ceba,#abbddd,#d8acd4,#f1b7a7)}
+.custom-tint input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#siteFooter button{white-space:nowrap}
+#achievements details>summary{cursor:pointer;font:600 17px var(--serif);padding:12px 2px;border-bottom:1px solid var(--rule)}
+#awardToast{position:fixed;top:calc(var(--top) + var(--head-height));left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:flex-start;gap:12px;max-width:calc(100vw - 32px);width:max-content;background:#33303e;color:#fff9ec;border:1px solid #ae9466;border-radius:12px;box-shadow:0 4px 18px #28232b30;padding:11px 12px 11px 16px;pointer-events:none}
+#awardToast small,#awardToast b,#awardToast span{display:block}
+#awardToast small{font-size:12px;color:#f0cb88}
+#awardToast b{font:650 18px var(--serif);margin:2px 0}
+#awardToast span{font-size:13px}
+#dismissAward{pointer-events:auto;color:inherit;font:20px/1 var(--sans);min-width:30px;min-height:30px}
+#shopPage .onigiri{border-radius:48% 48% 20% 20%;background:linear-gradient(0deg,#435646 29%,#faf0d3 30%)}
+#shopPage .macaron{aspect-ratio:1.4;background:linear-gradient(#e699aa 43%,#ffebbf 45% 57%,#d98e9e 59%)}
+#shopPage .dumpling{aspect-ratio:1.45;border-radius:60% 45% 35% 35%;background:repeating-linear-gradient(68deg,#f6d6b8 0 4px,#fff0d9 6px 9px)}
+#shopPage .waffle{border-radius:20%;background-color:#d39b56;background-image:repeating-linear-gradient(0deg,transparent 0 6px,#efc480 7px 9px),repeating-linear-gradient(90deg,transparent 0 6px,#efc480 7px 9px)}
+@media(max-width:480px){
+ html:not(:lang(zh)) #mast h1{font-size:clamp(23px,7.2vw,37px)}
+ #siteFooter button{padding-inline:7px;gap:3px}
+}
+@media(max-width:365px){
+ #siteFooter #openLanguage{width:30px;padding:0}
+ #currentLanguage{display:none}
+ #desk button{gap:3px;font-size:12px}
+}
