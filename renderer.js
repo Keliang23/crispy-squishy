@@ -443,7 +443,21 @@ function createScene(canvas){
  const shadow=shaderProgram(gl,geometryShader,"#version 300 es\nprecision mediump float;void main(){}");
  const uniforms=new Map();let program, buffer, spans=[],cells=[],families=[],attachments=[],core,board,floor,recipe;
  let yaw=.32,pitch=.29,zoom=1.49,aspect=1,fruitY=0;
- let body,filling,lastTick=0,accumulator=0,flowCount=0,shellFlowCount=0;
+ let body,filling,lastTick=0,accumulator=0,flowCount=0,shellFlowCount=0,packedMesh;
+ function prepareFlakes(c){
+  const start=c.span.start*8,end=(c.edge.start+c.edge.count)*8;
+  const flakes=fractureWax(packedMesh.subarray(start,end),c.dir,
+   {thin:.024,medium:.041,thick:.061}[recipe.shell],seeded(c.fractureSeed));
+  const data=new Float32Array(flakes.reduce((size,f)=>size+f.data.length,0));
+  let cursor=0;
+  for(const f of flakes){
+   data.set(f.data,cursor);f.span={start:cursor/8,count:f.data.length/8};
+   cursor+=f.data.length;delete f.data;
+  }
+  c.flakes=flakes;c.flakeBuffer=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,c.flakeBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+ }
  const flowBuffer=gl.createBuffer(),underGlass=gl.createTexture();
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,underGlass);
  for(const flag of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,flag,gl.LINEAR);
@@ -512,6 +526,7 @@ function createScene(canvas){
    if(r.shellColor==="auto")shellTint=rgb(r.shell==="thick"?"#eda491":"#fff3de");
    if(r.coreColor==="auto" && r.fill==="clay")coreTint=rgb(r.shell==="thick"?"#ffbb9f":"#9ed5c9");
   }
+  for(const c of cells)if(c.flakeBuffer)gl.deleteBuffer(c.flakeBuffer);
   cells=shellGeometry(r);
   if(r.shape==="express"){yaw=.79;pitch=.21;}
   const style=varieties[r.shape];
@@ -527,7 +542,7 @@ function createScene(canvas){
   for(const c of cells){
    c.toughness=.83+rng()*.38;c.twist=rng()-.5;
    c.adhesion=({clay:1,slime:.97,jam:.88,juice:.77,foam:.30}[r.fill])*(.83+.17*rng());
-   c.groundIn=0;
+   c.groundIn=0;c.wear=0;c.fractureSeed=r.seed^Math.round(c.dir[1]*34213+c.dir[0]*7919);
    c.hull=c.ring.map(dir=>minus(fruitSurface(dir,r.shape),c.center));
    c.pickVertices=new Float32Array(c.mesh.length/8*3);
    for(let i=0;i<c.mesh.length;i+=8)c.pickVertices.set(c.mesh.slice(i,i+3),i/8*3);
@@ -552,7 +567,8 @@ function createScene(canvas){
    leafAngles.forEach((a,i)=>attachments.push([mesh(leafMesh(a+(r.seed%33)/160,r.shape==="peach"?.48:.67,r.shape==="peach"?.118:.115,r.shape==="peach"?.08:.18,r.shape==="berry")),2]));
   }
   if(buffer)gl.deleteBuffer(buffer);buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(spans),gl.STATIC_DRAW);spans=[];
+  packedMesh=new Float32Array(spans);
+  gl.bufferData(gl.ARRAY_BUFFER,packedMesh,gl.STATIC_DRAW);spans=[];
   for(const [i,n,o] of [[0,3,0],[1,3,12],[2,2,24]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,32,o);}
  }
  function resize(){const box=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,1.65);
@@ -629,6 +645,11 @@ function createScene(canvas){
   }
   for(const c of cells){
    if(!c.flight){
+    if(c.groundIn>0){
+     c.wear=Math.min(c.groundIn,c.wear+dt*1.35);
+     moving||=c.wear<c.groundIn;
+     continue;
+    }
     if(c.damage<.94 || c.family.opening<1 || c.groundIn>.28)continue;
     if(!body.grip && !body.spreadGrips.length && c.adhesion>.5)continue;
     // An isolated edge can peel under tension. Pressure against the core seats it.
@@ -734,19 +755,40 @@ function createScene(canvas){
    for(const c of cells){
     const family=c.family,split=family.opening;
     const d=family.damage+(c.damage-family.damage)*split,opening=d*d;
-    const embedded=c.groundIn;
-    const k=(1-.085*opening-(d>=.085?.008:0))*(1-.36*embedded);
+    const k=1-.085*opening-(d>=.085?.008:0);
     const dir=mix3(family.dir,c.dir,split);
-    const lift=(1-.86*c.adhesion)*(1-embedded)*opening;
+    const lift=(1-.86*c.adhesion)*opening;
     const tilt=[dir[2]*.32*lift,0,-dir[0]*.32*lift];
     const side=unit(cross([0,1,0],dir));
-    const seat=(1-lining)*(.35*opening+1.85*embedded);
-    let offset=plus(times(side,c.twist*.084*opening*(1-embedded)),times(dir,-seat));
+    const seat=(1-lining)*.35*opening;
+    let offset=plus(times(side,c.twist*.084*opening),times(dir,-seat));
     if(c.flight){
      offset=minus(c.flight.pos,c.center);tilt[0]=c.flight.tilt[0];tilt[2]=c.flight.tilt[2];
      scalar("movable",2);scalar("yaw",c.flight.yaw);
     }
     const pivot=d>0?(c.flight?c.center:mix3(family.center,c.hinge||c.center,split)):origin;
+    if(c.wear>.006 && !c.flight){
+     if(!c.flakes)prepareFlakes(c);
+     if(c.flakes.length){
+      bindMesh(c.flakeBuffer);
+      const smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
+      const first=smooth((c.wear-.006)/.42);
+      for(const f of c.flakes){
+       const fine=smooth((c.wear-.24-f.lag)/.58);
+       const groupScale=1-.26*first,smallScale=1-.53*fine;
+       // Contract around the two successive fracture centres, then press
+       // the surviving wax just into the clay while keeping its top visible.
+       const shift=plus(times(minus(f.hinge,pivot),1-groupScale),
+        times(minus(f.pivot,pivot),groupScale*(1-smallScale)));
+       const seatDepth=(1-lining)*(.08*first+.14*fine);
+       const shiftToCore=times(c.dir,-seatDepth);
+       const flakeOffset=plus(offset,plus(times(shift,k),shiftToCore));
+       const scale=k*groupScale*smallScale;
+       paint(f.span,0,[scale,scale,scale],flakeOffset,pivot,tilt);
+      }
+      bindMesh(buffer);continue;
+     }
+    }
     paint(c.span,0,[k,k,k],offset,pivot,tilt);
     if(d>0)paint(c.edge,0,[k,k,k],offset,pivot,tilt);
     if(c.flight){scalar("movable",1);scalar("yaw",yaw);}
