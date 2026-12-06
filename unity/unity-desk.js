@@ -127,7 +127,23 @@ function setLanguage(index){
  for(const control of Object.values(colorControls))control.set(control.value);
  document.title=tr("脆皮")+tr("捏捏")+" · Unity";
 }
-window.receiveDesk=s=>{
+let gameAudio;
+function resumeGameAudio(){
+ if(!gameAudio || gameAudio.state==="closed")return;
+ if(navigator.maxTouchPoints>0 && navigator.audioSession){
+  try{if(navigator.audioSession.type!=="playback")navigator.audioSession.type="playback";}catch{}
+ }
+ if(gameAudio.state==="suspended" || gameAudio.state==="interrupted")gameAudio.resume().catch(()=>{});
+}
+function resumeIfEnabled(){if(state && !state.muted)resumeGameAudio();}
+// Touch-end covers browsers that grant activation only on release.
+for(const event of ["pointerdown","pointerup","touchstart","touchend","keydown"]){
+ canvas.addEventListener(event,resumeIfEnabled,{capture:true,passive:true});
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)resumeIfEnabled();});
+window.addEventListener("pageshow",resumeIfEnabled);
+window.receiveDesk=(s,context)=>{
+ gameAudio=context;
  state=s;page=["site","shop","award"][s.page];document.body.dataset.page=page;
  if(lastLanguage!==s.language){setLanguage(s.language);lastLanguage=s.language;}
  $("shopPage").hidden=page!=="shop";$("awardPage").hidden=page!=="award";
@@ -148,7 +164,8 @@ window.receiveDesk=s=>{
 };
 let pendingSeed=false;
 for(const [i,b] of [...document.querySelectorAll("[data-tab]")].entries())b.onclick=()=>send("tab",{index:i});
-$("nextToy").onclick=()=>send("next");$("restore").onclick=()=>send("reset");$("sound").onclick=()=>send("sound");
+$("nextToy").onclick=()=>send("next");$("restore").onclick=()=>send("reset");
+$("sound").onclick=()=>{if(state?.muted)resumeGameAudio();send("sound");};
 $("dismissAward").onclick=()=>send("dismiss");
 for(const [btn,id] of [["help","helpPanel"],["openLanguage","languagePanel"],["openSeed","seedPanel"]]){
  const dialog=$(id);$(btn).onclick=()=>{if(id==="seedPanel"){$("seedInput").value=state.code;$("seedMessage").textContent="";}dialog.showModal();send("modal",{index:1});};
