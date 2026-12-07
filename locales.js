@@ -58,7 +58,7 @@ const messages=new Map(`脆皮|Crispy|脆皮|パリッと|Crispy|Crispy|Crispy
 焦糖布丁|Caramel pudding|焦糖布丁|カラメルプリン|Flan de caramelo|Karamellpudding|Flan au caramel
 扇贝糖|Seashell candy|扇貝糖|貝殻キャンディ|Caramelo de concha|Muschelbonbon|Bonbon coquillage
 小柠檬|Little lemon|小檸檬|ミニレモン|Limoncito|Kleine Zitrone|Petit citron
-星穹列车|Astral Express|星穹列車|星穹列車|Expreso Astral|Astralexpress|Astral Express
+列车|Train|列車|列車|Tren|Zug|Train
 海苔饭团|Seaweed rice ball|海苔飯糰|海苔おにぎり|Onigiri con alga nori|Onigiri mit Nori|Onigiri au nori
 覆盆子马卡龙|Raspberry macaron|覆盆子馬卡龍|ラズベリーマカロン|Macaron de frambuesa|Himbeer-Macaron|Macaron à la framboise
 水晶虾饺|Crystal shrimp dumpling|水晶蝦餃|海老の蒸し餃子|Dumpling de gambas|Gedämpfte Garnelentasche|Ravioli vapeur aux crevettes

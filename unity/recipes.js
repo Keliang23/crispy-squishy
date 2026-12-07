@@ -12,7 +12,7 @@ varieties.flower={fruit:"梅花糕",shellTint:"#e6a6b8",coreTint:"#f7d799"};
 varieties.pudding={fruit:"焦糖布丁",shellTint:"#f5ce88",coreTint:"#ffe6aa"};
 varieties.scallop={fruit:"扇贝糖",shellTint:"#eda7a1",coreTint:"#ffe2d6"};
 varieties.lemon={fruit:"小柠檬",shellTint:"#f3d359",coreTint:"#fff0bc"};
-varieties.express={fruit:"星穹列车",shellTint:"#343248",coreTint:"#adb9e8",special:true};
+varieties.express={fruit:"列车",shellTint:"#343248",coreTint:"#adb9e8",special:true};
 varieties.duckegg={fruit:"咸鸭蛋",shellTint:"#d4dfcb",coreTint:"#efa24b"};
 varieties.saucer={fruit:"星环飞碟",shellTint:"#9bbdd3",coreTint:"#dbb6e2",special:true};
 varieties.onigiri={fruit:"海苔饭团",shellTint:"#faf0d3",coreTint:"#eea095"};
@@ -37,7 +37,7 @@ const pigments=[
 ];
 const waxColors={peach:"#ffc988",berry:"#ea4368",cocoa:"#e9ae43",brick:"#bc76c1",seal:"#ffdcc1"};
 const featured=[
-  {shape:"express",shell:"medium",fill:"clay",seed:71001,title:"星穹列车"},
+  {shape:"express",shell:"medium",fill:"clay",seed:71001,title:"列车"},
   {shape:"duckegg",shell:"thin",fill:"clay",seed:71002,title:"咸鸭蛋黄"},
   {shape:"pudding",shell:"thin",fill:"foam",seed:71003,title:"布丁弹弹"},
   {shape:"saucer",shell:"thick",fill:"slime",seed:71004,title:"星环飞碟"},
