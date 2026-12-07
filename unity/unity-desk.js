@@ -128,12 +128,25 @@ function setLanguage(index){
  document.title=tr("脆皮")+tr("捏捏")+" · Unity";
 }
 let gameAudio;
+// Recipe and contact data consumed by the original web edition's sound mixer.
+let current=samples[0],scene={body:{tacky:current.fill!=="foam"}},pendingSnap;
+const clamp=(value,min=0,max=1)=>Math.max(min,Math.min(max,value));
+function flushSnap(){
+ if(!pendingSnap || gameAudio?.state!=="running")return;
+ const queued=pendingSnap;pendingSnap=null;
+ if(!muted && !document.hidden && page==="site" && performance.now()<queued.until)snapSound(...queued.args);
+}
+window.squishySnap=(...args)=>{
+ if(!state || muted || document.hidden)return;
+ if(!audio || gameAudio?.state!=="running"){
+  pendingSnap={args,until:performance.now()+1500};return;
+ }
+ snapSound(...args);
+};
 function resumeGameAudio(){
  if(!gameAudio || gameAudio.state==="closed")return;
- if(navigator.maxTouchPoints>0 && navigator.audioSession){
-  try{if(navigator.audioSession.type!=="playback")navigator.audioSession.type="playback";}catch{}
- }
- if(gameAudio.state==="suspended" || gameAudio.state==="interrupted")gameAudio.resume().catch(()=>{});
+ armSound(gameAudio);
+ flushSnap();
 }
 function resumeIfEnabled(){if(state && !state.muted)resumeGameAudio();}
 // Touch-end covers browsers that grant activation only on release.
@@ -143,7 +156,19 @@ for(const event of ["pointerdown","pointerup","touchstart","touchend","keydown"]
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)resumeIfEnabled();});
 window.addEventListener("pageshow",resumeIfEnabled);
 window.receiveDesk=(s,context)=>{
- gameAudio=context;
+ if(context!==gameAudio){
+  gameAudio?.removeEventListener("statechange",flushSnap);
+  gameAudio=context;gameAudio?.addEventListener("statechange",flushSnap);
+ }
+ if(state?.code!==s.code){
+  const [,shell,fill,seed]=s.code.split("-");
+  current={shell,fill,seed:parseInt(seed,36)};scene.body.tacky=fill!=="foam";
+  pendingSnap=null;rubTravel=0;
+ }
+ if(muted!==s.muted){
+  muted=s.muted;if(master)master.gain.value=muted?0:.68;
+ }
+ if(s.muted || s.page!==0)pendingSnap=null;
  state=s;page=["site","shop","award"][s.page];document.body.dataset.page=page;
  if(lastLanguage!==s.language){setLanguage(s.language);lastLanguage=s.language;}
  $("shopPage").hidden=page!=="shop";$("awardPage").hidden=page!=="award";
@@ -165,7 +190,7 @@ window.receiveDesk=(s,context)=>{
 let pendingSeed=false;
 for(const [i,b] of [...document.querySelectorAll("[data-tab]")].entries())b.onclick=()=>send("tab",{index:i});
 $("nextToy").onclick=()=>send("next");$("restore").onclick=()=>send("reset");
-$("sound").onclick=()=>{if(state?.muted)resumeGameAudio();send("sound");};
+$("sound").onclick=()=>{if(state?.muted && gameAudio)gameAudio.resume().catch(()=>{});send("sound");};
 $("dismissAward").onclick=()=>send("dismiss");
 for(const [btn,id] of [["help","helpPanel"],["openLanguage","languagePanel"],["openSeed","seedPanel"]]){
  const dialog=$(id);$(btn).onclick=()=>{if(id==="seedPanel"){$("seedInput").value=state.code;$("seedMessage").textContent="";}dialog.showModal();send("modal",{index:1});};
