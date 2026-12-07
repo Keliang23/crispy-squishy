@@ -53,9 +53,9 @@
 <dialog id="seedPanel" class="utility-panel"><header><form method="dialog"><button class="back" aria-label="返回">←</button></form><h2>捏捏种子</h2></header>
 <label for="seedInput">配方种子</label><form id="seedForm" class="seed-row"><input id="seedInput" spellcheck="false" required><button type="submit">重建</button></form><p id="seedMessage" role="status"></p></dialog>
 <script src="recipes.js"></script><script src="locales.js"></script><script src="achievements.js"></script><script src="unity-desk.js?v=c4d3a9f2d7"></script>
-<script src="Build/Web.loader.js?v=6a7ba6373f"></script><script>
+<script src="Build/Web.loader.js?v=25e1d5ed40"></script><script>
 createUnityInstance(canvas,{
- dataUrl:"Build/Web.data.unityweb?v=b54220995c",frameworkUrl:"Build/Web.framework.js.unityweb?v=ff41fa3c86",codeUrl:"Build/Web.wasm.unityweb?v=d89b1076b1",
+ dataUrl:"Build/Web.data.unityweb?v=2a0e3381eb",frameworkUrl:"Build/Web.framework.js.unityweb?v=e2ba1005e3",codeUrl:"Build/Web.wasm.unityweb?v=6efb636098",
  streamingAssetsUrl:"StreamingAssets",companyName:"Crispy Squishy",productName:"Crispy Squishy",productVersion:"0.1.0",
  devicePixelRatio:Math.min(devicePixelRatio,2)
 },p=>$("loading").textContent=Math.round(p*100)+"%").then(window.startDesk).catch(e=>{$("loading").textContent=String(e)});
