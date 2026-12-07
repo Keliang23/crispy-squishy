@@ -59,6 +59,18 @@ const messages=new Map(`脆皮|Crispy|脆皮|パリッと|Crispy|Crispy|Crispy
 扇贝糖|Seashell candy|扇貝糖|貝殻キャンディ|Caramelo de concha|Muschelbonbon|Bonbon coquillage
 小柠檬|Little lemon|小檸檬|ミニレモン|Limoncito|Kleine Zitrone|Petit citron
 列车|Train|列車|列車|Tren|Zug|Train
+小南瓜|Little pumpkin|小南瓜|ミニかぼちゃ|Calabacita|Kleiner Kürbis|Mini-citrouille
+厚切吐司|Thick-cut toast|厚切吐司|厚切りトースト|Tostada gruesa|Dicke Toastscheibe|Tranche de pain grillé
+爱心巧克力|Chocolate heart|愛心巧克力|ハートチョコ|Corazón de chocolate|Schokoherz|Cœur en chocolat
+玛德琳|Madeleine|瑪德蓮|マドレーヌ|Magdalena francesa|Madeleine|Madeleine
+樱花粉|Cherry blossom pink|櫻花粉|桜色|Rosa cerezo|Kirschblütenrosa|Rose sakura
+莓果红|Berry red|莓果紅|ベリーレッド|Rojo baya|Beerenrot|Rouge baie
+杏仁黄|Almond yellow|杏仁黃|アーモンドイエロー|Amarillo almendra|Mandelgelb|Jaune amande
+抹茶绿|Matcha green|抹茶綠|抹茶色|Verde matcha|Matchagrün|Vert matcha
+孔雀青|Peacock teal|孔雀青|ピーコックグリーン|Verde pavo real|Pfauengrün|Bleu paon
+雾霭蓝|Misty blue|霧靄藍|ミストブルー|Azul bruma|Nebelblau|Bleu brume
+丁香紫|Lilac|丁香紫|ライラック|Lila|Flieder|Lilas
+芝麻灰|Sesame gray|芝麻灰|ごま色|Gris sésamo|Sesamgrau|Gris sésame
 海苔饭团|Seaweed rice ball|海苔飯糰|海苔おにぎり|Onigiri con alga nori|Onigiri mit Nori|Onigiri au nori
 覆盆子马卡龙|Raspberry macaron|覆盆子馬卡龍|ラズベリーマカロン|Macaron de frambuesa|Himbeer-Macaron|Macaron à la framboise
 水晶虾饺|Crystal shrimp dumpling|水晶蝦餃|海老の蒸し餃子|Dumpling de gambas|Gedämpfte Garnelentasche|Ravioli vapeur aux crevettes

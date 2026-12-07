@@ -266,9 +266,24 @@ void main(){
    }else if(shape<18.5){
     float lattice=smoothstep(.38,.87,max(cos(p.x*18.),cos(p.z*18.)));
     base*=mix(vec3(.67,.45,.28),vec3(1.,.95,.84),lattice);relief=.006*lattice;
-   }else{
+   }else if(shape<19.5){
     float hue=atan(p.z,p.x)/6.28318+.58*p.y+.19*(1.-abs(dot(n,view)))+seed*.03;
     base=.64+.30*cos(6.28318*(hue+vec3(0.,.667,.333)));coat=.62;rough=.27;
+   }else if(shape<20.5){
+    float groove=smoothstep(.25,1.,cos(9.*atan(p.z,p.x)))*smoothstep(.05,.55,length(p.xz));
+    base*=1.-.19*groove+.06*(cloud-.5);rough=.50;relief=-.003*groove;
+   }else if(shape<21.5){
+    float crust=1.-smoothstep(.67,.94,abs(n.z));
+    float pore=smoothstep(.62,.80,noise3(p*52.+seed));
+    base=mix(mix(base,vec3(1.,.96,.83),.42),base*vec3(.74,.53,.38),crust);
+    base*=1.-.16*pore;rough=.60;relief=-.003*pore;
+   }else if(shape<22.5){
+    float ribbon=smoothstep(.64,.91,cos(29.*(p.y+.33*p.x+.055*sin(4.*p.x))))*smoothstep(.32,.67,abs(n.z));
+    base=mix(base,mix(base,vec3(1.,.85,.79),.42),ribbon);coat=.52;rough=.31;relief=.003*ribbon;
+   }else{
+    float flute=.5+.5*cos(32.*atan(p.x/.68,1.20+p.y));
+    float toast=.26*(1.-abs(n.z))+.22*flute*smoothstep(.03,.34,p.z);
+    base*=vec3(1.,1.-.62*toast,1.-toast);rough=.54;relief=.002*flute;
    }
   }else if(shape>3.5){
    float dip=clamp(.45-.38*p.y+.16*p.x+.14*(cloud-.5),0.,1.);

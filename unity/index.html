@@ -2,8 +2,8 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f8f6ef"><title>脆皮捏捏 · Crispy Squishy</title>
-<link rel="preload" href="Fonts/noto-sans-sc.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="Fonts/fonts.css?v=noto1"><link rel="stylesheet" href="yard.css?v=noto1"><link rel="stylesheet" href="style.css?v=731e05ca">
+<link rel="preload" href="Fonts/noto-sans-sc.woff?v=051deaa8" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="Fonts/fonts.css?v=2ed2697e"><link rel="stylesheet" href="yard.css?v=noto1"><link rel="stylesheet" href="style.css?v=731e05ca">
 </head><body data-page="site">
 <header id="mast"><h1><span>脆皮</span><span class="title-end">捏捏</span></h1>
 <div class="level-line"><b id="level">1 级</b><div class="xp-track"><progress id="xp" max="14" value="0" aria-label="破壳经验"></progress></div><span id="stats">0 / 14</span></div></header>
@@ -53,10 +53,10 @@
 <p>单指轻戳捏捏，贴着表面滑动就能揉。把两根手指放在捏捏两侧，合拢挤压，向两边拉开就能拉伸。想换个角度，从空白处拖动。</p><p>在破口来回揉，可以把碎壳揉进夹心。两处破口捏到一起会黏住。</p><p>鼠标左键捏压，右键拖动转视角。也可以用方向键转动、空格捏压。</p></dialog>
 <dialog id="seedPanel" class="utility-panel"><header><form method="dialog"><button class="back" aria-label="返回">←</button></form><h2>捏捏种子</h2></header>
 <label for="seedInput">配方种子</label><form id="seedForm" class="seed-row"><input id="seedInput" spellcheck="false" required><button type="submit">重建</button></form><p id="seedMessage" role="status"></p></dialog>
-<script src="recipes.js?v=18b4bb2c"></script><script src="locales.js?v=be6c333e"></script><script src="achievements.js"></script><script src="bare-wax.js"></script><script src="sound.js"></script><script src="unity-desk.js?v=d28d24dfdc"></script>
+<script src="recipes.js?v=6942d75b"></script><script src="locales.js?v=ab59ef19"></script><script src="achievements.js"></script><script src="bare-wax.js"></script><script src="sound.js"></script><script src="unity-desk.js?v=d28d24dfdc"></script>
 <script src="Build/Web.loader.js?v=1d1113c376"></script><script>
 createUnityInstance(canvas,{
- dataUrl:"Build/Web.data.unityweb?v=57e845613d",frameworkUrl:"Build/Web.framework.js.unityweb?v=d42dc6e2ee",codeUrl:"Build/Web.wasm.unityweb?v=13de357e26",
+ dataUrl:"Build/Web.data.unityweb?v=dbff11b037",frameworkUrl:"Build/Web.framework.js.unityweb?v=d42dc6e2ee",codeUrl:"Build/Web.wasm.unityweb?v=13de357e26",
  streamingAssetsUrl:"StreamingAssets",companyName:"Crispy Squishy",productName:"Crispy Squishy",productVersion:"0.1.0",
  devicePixelRatio:Math.min(devicePixelRatio,2)
 },p=>$("loading").textContent=Math.round(p*100)+"%").then(window.startDesk).catch(e=>{$("loading").textContent=String(e)});

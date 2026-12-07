@@ -20,6 +20,10 @@ varieties.macaron={fruit:"覆盆子马卡龙",shellTint:"#e89bab",coreTint:"#fce
 varieties.dumpling={fruit:"水晶虾饺",shellTint:"#ffe1c8",coreTint:"#f39979"};
 varieties.waffle={fruit:"蜂蜜华夫饼",shellTint:"#e0a760",coreTint:"#ffe69f"};
 varieties.prism={fruit:"极光螺旋糖",shellTint:"#ba9eff",coreTint:"#aef0dd",special:true};
+varieties.pumpkin={fruit:"小南瓜",shellTint:"#ea964e",coreTint:"#ffe2a0"};
+varieties.toast={fruit:"厚切吐司",shellTint:"#e9bb80",coreTint:"#fff1cc"};
+varieties.heart={fruit:"爱心巧克力",shellTint:"#a96863",coreTint:"#efb2bd"};
+varieties.madeleine={fruit:"玛德琳",shellTint:"#e7b77e",coreTint:"#ffe4af"};
 const shapeKeys=Object.keys(varieties);
 const customShapes=shapeKeys.filter(key=>!varieties[key].special);
 const shells = {thin:"薄脆壳",medium:"蜡脆壳",thick:"厚脆壳"};
@@ -33,7 +37,9 @@ const materials = {
 const pigments=[
  ["玫瑰","#e35d82"],["蜜桃","#ff9d89"],["柑橘","#ff9344"],["琥珀","#e9ae43"],
  ["柠檬","#f4dc60"],["青提","#a4ce78"],["薄荷","#76c8ac"],["湖蓝","#72badb"],
- ["蓝莓","#6575c6"],["葡萄","#a47fc9"],["奶白","#fff0d8"],["可可","#82503e"]
+ ["蓝莓","#6575c6"],["葡萄","#a47fc9"],["奶白","#fff0d8"],["可可","#82503e"],
+ ["樱花粉","#f6bfd3"],["莓果红","#ac3458"],["杏仁黄","#f4cf94"],["抹茶绿","#879b58"],
+ ["孔雀青","#287f83"],["雾霭蓝","#a2b4cc"],["丁香紫","#cbb5e9"],["芝麻灰","#74717b"]
 ];
 const waxColors={peach:"#ffc988",berry:"#ea4368",cocoa:"#e9ae43",brick:"#bc76c1",seal:"#ffdcc1"};
 const featured=[

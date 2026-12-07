@@ -27,6 +27,26 @@ function fruitSurface(d,shape) {
     return [x*radius*.85,y*radius*.73,z*radius*.78];
   }
   if(shape==="watermelon")return [1.07*x,.79*y,.84*z];
+  if(shape==="pumpkin"){
+    const ribs=.5+.5*Math.cos(9*Math.atan2(z,x));
+    const width=1.03-.12*ribs*ribs*waist*waist;
+    return [x*width,.76*y-.19*Math.max(0,y)**9+.075*Math.max(0,-y)**9,z*width];
+  }
+  if(shape==="toast"){
+    const round=(x**6+y**6+z**6)**(-1/6),height=y*round;
+    const crown=.12*Math.exp(-((height-.58)**2)/.05);
+    return [x*round*(.79+crown),.84*height+.09*Math.max(0,height)**3*(1-x*x),.36*z*round];
+  }
+  if(shape==="heart"){
+    const top=Math.max(0,y),bottom=Math.max(0,-y);
+    const notch=.33*top**3*Math.exp(-x*x/.045);
+    return [x*(.96+.32*y),.88*y-notch-.085*bottom**5,.44*z*(1+.18*y)];
+  }
+  if(shape==="madeleine"){
+    const width=.68+.20*y,angle=Math.atan2(x,1.20+y);
+    const ribs=(.5+.5*Math.cos(32*angle))*Math.max(0,z)**2*clamp((1+y)/.75);
+    return [x*width,.99*y,.44*z+.025*ribs];
+  }
   if(shape==="onigiri"){
     const r=Math.hypot(x,y),angle=Math.atan2(y,x)-Math.PI/2;
     const edge=1+.16*Math.cos(3*angle)*r*r;
